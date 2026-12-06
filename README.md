@@ -29,7 +29,7 @@ The four workspaces map to the three academic modules in the PPT: Module 1 (ware
 
 ## Model eligibility and evaluation
 
-A six-model monthly comparison requires at least **60 continuous monthly observations** (five seasonal cycles) for this project’s conservative seasonal evaluation protocol. All eligible models use the same chronological holdout and rolling one-step-ahead information set. MAE, RMSE and MAPE are computed from the same test dates. The scheduled pipeline skips model evaluation if the data is not eligible.
+The six-model monthly comparison requires at least **24 consecutive monthly observations** in one uninterrupted segment. The pipeline automatically selects the longest exact contiguous segment from the source data, so a historical reporting gap does not discard valid periods on either side and no missing month is invented. The 24-month threshold supports two annual cycles and is a project protocol, not a universal statistical minimum. All eligible models use the same chronological holdout and rolling one-step-ahead information set. MAE, RMSE and MAPE are computed from the same test dates. If the longest segment is shorter, the workflow records the precise readiness reason and continues the rest of ETL/mining rather than failing.
 
 After eligible evaluation, the pipeline also fits models to the complete series and stores a **six-month future horizon** separately from historical backtest predictions. Future records have no actual value. ARIMA/SARIMA/Prophet intervals are stored where supplied; tree models do not claim calibrated intervals.
 
