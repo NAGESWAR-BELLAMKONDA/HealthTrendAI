@@ -21,8 +21,8 @@ The four workspaces map to the three academic modules in the PPT: Module 1 (ware
 
 ## Current verified data state
 
-- **31** exact national monthly malaria-positive observations from NCVBDC MMIS: Jan–Sep 2023, Jan–Dec 2024 and Jan–Oct 2025.
-- **Oct–Dec 2023** are absent from the source extracts. They are not interpolated.
+- The scheduled pipeline discovers the latest country reports and historical CAT 1/2/3 archives from the official NCVBDC MMIS index. For archive years, it sums category totals only when all three exact reports parse and cover identical months.
+- Source coverage and gaps are computed from the downloaded reports on each run; missing months are never interpolated or replaced with chart estimates.
 - Hospital-admission fact rows: **0**. A verified monthly HMIS M14 inpatient-admissions series has not yet been ingested.
 - Persisted model runs and forecast points: **0** in the current Supabase snapshot.
 - The original PPT slide 11 metrics are explicitly illustrative/random, not experimental findings; they are not used.
@@ -52,11 +52,11 @@ npm run dev
 cd backend
 python -m pip install -r requirements-ci.txt
 PYTHONPATH=. pytest -q
-PYTHONPATH=. python scripts/run_data_mining.py --csv ../data/processed/india_malaria_monthly_tpc_2023_2025.csv
+PYTHONPATH=. python scripts/run_data_mining.py --csv ../data/processed/india_malaria_monthly_ncvbdc.csv
 ```
 
 For trusted server-side ingestion and model execution, install `requirements.txt` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` only in the execution environment. Configure them as GitHub Actions repository secrets before manually running the monthly pipeline. Never expose the service-role key to the browser.
 
 ## Deployment
 
-GitHub Pages deploys through `.github/workflows/deploy-pages.yml`. CI runs frontend typecheck/build and Python tests. The scheduled ETL workflow runs on a monthly cadence after source publication; it is not second-by-second real-time.
+GitHub Pages deploys through `.github/workflows/deploy-pages.yml`. CI runs frontend typecheck/build and Python tests. The scheduled ETL workflow discovers and refreshes official NCVBDC MMIS reports monthly after publication, logs each execution in Supabase and exposes the run history in the dashboard; it is not second-by-second real-time.
