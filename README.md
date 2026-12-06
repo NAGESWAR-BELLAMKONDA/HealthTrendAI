@@ -29,7 +29,7 @@ The four workspaces map to the three academic modules in the PPT: Module 1 (ware
 
 ## Model eligibility and evaluation
 
-The six-model monthly comparison requires at least **24 consecutive monthly observations** in one uninterrupted segment. The pipeline automatically selects the longest exact contiguous segment from the source data, so a historical reporting gap does not discard valid periods on either side and no missing month is invented. The 24-month threshold supports two annual cycles and is a project protocol, not a universal statistical minimum. All eligible models use the same chronological holdout and rolling one-step-ahead information set. MAE, RMSE and MAPE are computed from the same test dates. If the longest segment is shorter, the workflow records the precise readiness reason and continues the rest of ETL/mining rather than failing.
+The six-model monthly comparison requires at least **60 consecutive monthly observations** in one uninterrupted segment. The pipeline automatically selects the longest exact contiguous segment from the source data, so a historical reporting gap does not discard valid periods on either side and no missing month is invented. The 60-month threshold provides five years of monthly history and is a project protocol, not a universal statistical minimum. All eligible models use the same chronological holdout and rolling one-step-ahead information set. MAE, RMSE and MAPE are computed from the same test dates. If the longest segment is shorter, the workflow records the precise readiness reason and continues the rest of ETL/mining rather than failing.
 
 After eligible evaluation, the pipeline also fits models to the complete series and stores a **six-month future horizon** separately from historical backtest predictions. Future records have no actual value. ARIMA/SARIMA/Prophet intervals are stored where supplied; tree models do not claim calibrated intervals.
 
@@ -55,7 +55,7 @@ PYTHONPATH=. pytest -q
 PYTHONPATH=. python scripts/run_data_mining.py --csv ../data/processed/india_malaria_monthly_ncvbdc.csv
 ```
 
-For trusted server-side ingestion and model execution, install `requirements.txt` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` only in the execution environment. Configure them as GitHub Actions repository secrets before manually running the monthly pipeline. Never expose the service-role key to the browser.
+For trusted server-side ingestion and model execution, install `requirements.txt` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` only in the execution environment. Configure them as GitHub Actions repository secrets before manually running the monthly pipeline or after an analytics-code update to main. Never expose the service-role key to the browser.
 
 ## Deployment
 
