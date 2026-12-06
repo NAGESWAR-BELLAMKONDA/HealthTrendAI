@@ -19,37 +19,13 @@ This URL is now also listed at the top of the repository README so the project c
 
 The Pages deployment cannot be enabled by the repository contents workflow; it is a repository setting controlled by the owner. A recent build succeeded but deployment returned HTTP 404 with GitHub's explicit message to enable Pages. Verify that Settings → Pages is saved with Source = GitHub Actions, then rerun the deployment workflow.
 
-## No-login demo access
+## Public no-login demo
 
-The implementation has been changed to open directly into the analytics workspace without sign-in or sign-up. The four role views (Admin, Data Analyst, Researcher, Viewer) are available through a demo selector. These are UI demonstration views only; they are not a security boundary. Public aggregate research tables have read-only `anon` access through RLS. ETL/database writes remain restricted to trusted service-role automation. Do not place patient-level or private data in this public workspace.
+The application opens directly into the aggregate analytics workspace. The role selector is a visual demonstration only; it is not authentication or authorization. The current frontend does not provide sign-up, sign-in, password reset or a User Access management screen.
 
-## Supabase Auth (not used by the no-login demo)
-Project API URL: `https://ugitalbazfmeqwuscizq.supabase.co`
+Public browser access is read-only for aggregate research tables and is governed by RLS. Browser roles have no warehouse write privileges. The GitHub Actions ETL workflow uses the service-role key only on the runner to ingest approved public datasets and persist analysis outputs. Never add that key to Vite variables or frontend code.
 
-In Supabase Dashboard:
-1. Open **Authentication → URL Configuration**.
-2. Set Site URL to `https://nageswar-bellamkonda.github.io/HealthTrendAI/`.
-3. Add the exact Pages URL above to the Redirect URLs allow-list.
-4. Open **Authentication → Providers → Email** and enable email confirmations.
-5. For production email delivery, configure a custom SMTP provider under **Authentication → SMTP Settings**. Supabase's built-in email service is rate-limited and is intended for testing.
-6. Test sign-up, inbox verification, sign-in, password reset and sign-out.
-
-The frontend constructs the redirect from Vite's base path so verification returns to the repository subpath. Local development uses the Vite origin.
-
-## Initial administrator
-New sign-ups receive the least-privilege `viewer` role. The first administrator must be assigned deliberately by the owner in the Supabase SQL Editor after that person has registered and verified their email.
-
-Run this query after replacing the email with the intended administrator's exact verified address:
-
-```sql
-update public.app_user_roles r
-set role = 'admin'
-from auth.users u
-where r.user_id = u.id
-  and lower(u.email) = lower('YOUR_VERIFIED_ADMIN_EMAIL');
-```
-
-Confirm exactly one row was updated. Do not make public sign-ups administrators. After the first administrator is assigned, role changes are available in the app's **User Access** page and are enforced by RLS.
+The Supabase project also contains profile and role tables for a possible future authenticated edition. Their presence does not mean the current no-login app has authenticated user management. See [authentication and access model](AUTH_SETUP.md).
 
 ## GitHub Actions data-pipeline secrets
 Open **Settings → Secrets and variables → Actions → New repository secret** and add:
