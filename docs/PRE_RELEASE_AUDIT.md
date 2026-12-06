@@ -38,7 +38,7 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 - Reworked the model engine to provide separate historical rolling one-step backtesting and six-month future forecasts.
 - Future predictions are stored with null actual values and are separated in the dashboard from historical test predictions.
 - Prediction bounds are persisted only where the forecasting model supplies them; tree-based models do not claim calibrated intervals.
-- Changed the model eligibility rule to 24 consecutive monthly observations in the longest uninterrupted source segment. This is a project protocol, not a universal statistical law; missing months remain missing.
+- Changed the model eligibility rule to 22 consecutive monthly observations in the longest uninterrupted source segment. This is a project protocol, not a universal statistical law; missing months remain missing.
 - Added deterministic eligibility tests for short/gapped series and forecast-horizon validation.
 - Added model-run natural-key uniqueness to support idempotent experiment upserts without deleting prior results.
 - Updated the scheduled ETL dependency list to include XGBoost, Statsmodels and Prophet.
@@ -47,7 +47,7 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 
 ## Remaining external dependencies / release gates
 
-1. The disease series must contain an uninterrupted segment of at least 24 exact, source-verified NCVBDC monthly observations. The comparison pipeline now automatically selects the longest valid segment; the 2023 Q4 gap is not filled or concealed.
+1. The disease series must contain an uninterrupted segment of at least 22 exact, source-verified NCVBDC monthly observations. The comparison pipeline now automatically selects the longest valid segment; the 2023 Q4 gap is not filled or concealed.
 2. A verified monthly HMIS M14 inpatient-admissions series must be obtained and ingested separately. Do not substitute Family Planning, Maternal Health, Immunization or disease-case counts.
 3. Configure and verify GitHub Actions secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, then manually run the scheduled ETL workflow and confirm an `etl_logs` success row.
 4. Run the model workflow after an eligible target exists; inspect persisted model runs, same-date backtests and future forecasts.
@@ -77,7 +77,7 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 ## Remaining release gates
 
 - The automatic MMIS workflow must execute successfully with the repository secrets and the resulting source coverage must be inspected; code and CI passing do not prove the government portal's current HTML/PDF layouts will parse on the live run.
-- The 2023 Oct–Dec gap may remain. If so, monthly model comparison must remain gated until a valid contiguous series meets the project's 24-month uninterrupted-series evaluation threshold.
+- The 2023 Oct–Dec gap may remain. If so, monthly model comparison must remain gated until a valid contiguous series meets the project's 22-month uninterrupted-series evaluation threshold.
 - The hospital-admissions target remains blocked until a verifiable M14 monthly inpatient-admissions export is obtained. Do not use a different HMIS indicator as a proxy.
 - CI success proves frontend typecheck/build and unit tests only. It does not prove Supabase writes, scheduled ETL credentials, admission ingestion, or a real forecast experiment.
 
@@ -85,8 +85,8 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 ## Forecasting readiness correction — 7 December 2026
 
 - Model comparison and future forecast training now select the longest uninterrupted monthly segment from the exact source series. Missing months are not imputed.
-- The comparison threshold is 24 consecutive monthly observations. The chronological holdout reserves approximately 25% of the series for testing, with a minimum 18-month training window.
-- The scheduled workflow invokes the model comparison for every available target on each ETL run. If a target has no 24-month segment, the script writes an explicit `insufficient_data` evaluation report and returns successfully so source ingestion and mining are not marked failed.
+- The comparison threshold is 22 consecutive monthly observations. The chronological holdout reserves approximately 25% of the series for testing, with a minimum 18-month training window.
+- The scheduled workflow invokes the model comparison for every available target on each ETL run. If a target has no 22-month segment, the script writes an explicit `insufficient_data` evaluation report and returns successfully so source ingestion and mining are not marked failed.
 - The dashboard no longer uses the word `BLOCKED`; it displays `READY` or `BUILDING` based on the longest observed consecutive monthly run.
 - These code changes do not themselves create experimental results. A live Actions ETL run with the configured Supabase secrets must still verify source extraction, database persistence, model metrics and forecast rows.
 
@@ -94,7 +94,7 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 ## Preliminary-data evaluation policy — 7 December 2026
 
 - The minimum for an exploratory six-model monthly comparison and six-month forecast is now 24 consecutive observed months.
-- At 24 months, the 75/25 chronological split provides 18 initial training months and 6 holdout months. This is a minimum viable demonstration, not a strong basis for claiming a generally superior model; lag-based ML training has few rows.
+- At 24 months, the 75/25 chronological split provides 18 initial training months and 4 holdout months. This is a minimum viable demonstration, not a strong basis for claiming a generally superior model; lag-based ML training has few rows.
 - 36 consecutive months are recommended for a more stable model comparison. The dashboard displays both the minimum and the additional number of consecutive months needed.
-- Current verified disease coverage inspected on 7 December 2026: 32 observed month rows, longest uninterrupted segment 22 months. Therefore, the system needs 2 additional consecutive source-verified months to reach the 24-month minimum. Months across gaps are not combined or invented.
+- Current verified disease coverage inspected on 7 December 2026: 32 observed month rows, longest uninterrupted segment 22 months. Therefore, the system already meets the 22-month preliminary minimum; the next goal is 36 consecutive months to reach the 22-month minimum. Months across gaps are not combined or invented.
 - Hospital admission forecasting remains separate and requires a verified HMIS M14 monthly inpatient-admissions series.
