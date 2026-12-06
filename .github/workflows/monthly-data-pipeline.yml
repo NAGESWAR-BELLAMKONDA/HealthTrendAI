@@ -98,6 +98,9 @@ jobs:
             git add data/processed/hmis_ipd_monthly.csv
           fi
           git diff --cached --quiet || git commit -m "data: refresh verified healthcare observations"
+          # The app/docs may be updated while the scheduled ETL is running.
+          # Rebase the generated data commit on the latest main before pushing.
+          git pull --rebase origin main
           git push
       - name: Record ETL run success
         if: success()
