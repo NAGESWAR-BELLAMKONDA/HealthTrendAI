@@ -27,6 +27,24 @@ def validate_monthly_observations(frame: pd.DataFrame, date_col: str = "date", v
     return out.reset_index(drop=True)
 
 
+def merge_verified_monthly_history(
+    current: pd.DataFrame,
+    historical: pd.DataFrame,
+    date_col: str = "date",
+    value_col: str = "cases",
+) -> pd.DataFrame:
+    """Merge verified current source rows with prior warehouse history.
+
+    Current-source rows take precedence for a month. Missing months stay missing;
+    the merge never interpolates or synthesizes observations.
+    """
+    current_clean = validate_monthly_observations(current, date_col, value_col)
+    historical_clean = validate_monthly_observations(historical, date_col, value_col)
+    combined = pd.concat([historical_clean, current_clean], ignore_index=True)
+    combined = combined.sort_values(date_col).drop_duplicates(subset=[date_col], keep="last")
+    return validate_monthly_observations(combined, date_col, value_col)
+
+
 def extract_monthly_positive_from_mmis_text(text: str, year: int, report_month: int | None = None, row_label: str | None = None) -> pd.DataFrame:
     """Extract the exact monthly positive-case row from an NCVBDC MMIS PDF's text."""
     if report_month is not None and not 1 <= report_month <= 12:
