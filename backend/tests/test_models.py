@@ -27,5 +27,5 @@ def test_model_comparison_rejects_shortest_segment_when_all_segments_too_short()
     dates = list(pd.date_range("2020-01-01", periods=12, freq="MS"))
     dates += list(pd.date_range("2022-01-01", periods=11, freq="MS"))
     frame = pd.DataFrame({"date": dates, "cases": range(len(dates))})
-    with pytest.raises(ValueError, match="at least 24"):
+    with pytest.raises(ValueError, match="at least 60"):
         compare_six_models(frame)
