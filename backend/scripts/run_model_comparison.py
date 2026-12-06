@@ -11,6 +11,7 @@ from healthtrend.ingestion import validate_monthly_observations
 from healthtrend.models import (
     DEFAULT_FORECAST_HORIZON,
     MIN_MONTHS_FOR_COMPARISON,
+    longest_contiguous_monthly_segment,
     compare_six_models,
     forecast_six_models,
 )
@@ -29,7 +30,7 @@ def persist_results(
 
     client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
     dates = pd.to_datetime(frame["date"]).reset_index(drop=True)
-    split = max(48, int(len(frame) * 0.8))
+    split = max(18, int(len(frame) * 0.75))
     if split >= len(frame) - 1:
         split = len(frame) - 1
     training_start = dates.iloc[0].date().isoformat()
@@ -122,11 +123,31 @@ def main() -> None:
     parser.add_argument("--output", default="model_evaluation_results.json")
     args = parser.parse_args()
 
-    frame = validate_monthly_observations(pd.read_csv(Path(args.csv)), "date", "cases")
+    raw_frame = validate_monthly_observations(pd.read_csv(Path(args.csv)), "date", "cases")
+    frame = longest_contiguous_monthly_segment(raw_frame, "date", "cases")
+    if len(frame) < MIN_MONTHS_FOR_COMPARISON:
+        reason = (
+            f"Longest uninterrupted monthly segment has {len(frame)} observations; "
+            f"{MIN_MONTHS_FOR_COMPARISON} are required for the project comparison protocol. "
+            "No months were interpolated."
+        )
+        output = {
+            "status": "insufficient_data",
+            "reason": reason,
+            "available_observations": len(raw_frame),
+            "longest_contiguous_observations": len(frame),
+            "minimum_observations": MIN_MONTHS_FOR_COMPARISON,
+            "models": [],
+            "future_horizon_months": args.horizon,
+        }
+        Path(args.output).write_text(json.dumps(output, indent=2), encoding="utf-8")
+        print(json.dumps(output, indent=2))
+        return
     results = compare_six_models(frame)
     future = forecast_six_models(frame, horizon=args.horizon)
     output = {
-        "evaluation_protocol": "common chronological holdout with rolling one-step-ahead predictions",
+        "status": "completed",
+        "evaluation_protocol": "common chronological holdout with rolling one-step-ahead predictions on the longest uninterrupted monthly segment",
         "future_horizon_months": args.horizon,
         "models": [
             {"model": r.model_name, "metrics": r.metrics, "backtest": r.predictions,
@@ -138,6 +159,7 @@ def main() -> None:
     print(json.dumps({
         "minimum_months": MIN_MONTHS_FOR_COMPARISON,
         "observations": len(frame),
+        "available_observations_before_segment_selection": len(raw_frame),
         "backtest_models": [r.model_name for r in results],
         "future_models": list(future),
         "future_horizon_months": args.horizon,
