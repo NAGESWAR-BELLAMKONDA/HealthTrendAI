@@ -1,35 +1,28 @@
-# Authentication and first deployment setup
+# Authentication and access model
 
-## Sign-up and role assignment
-- Supabase Auth email/password sign-up is implemented in the web application.
-- Hosted Supabase projects have email confirmation enabled by default; verify that **Authentication → Sign In / Providers → Email → Confirm email** remains enabled.
-- Every new account is assigned the least-privilege `viewer` role.
-- One application account is now registered and currently has the default `viewer` role. Confirm that this is the intended project-owner account and that its email is verified before promoting it to `admin` through the Supabase SQL editor. Do not make public signups administrators automatically.
-- After the initial administrator is provisioned, the User Access page can assign `viewer`, `researcher`, `data_analyst`, and `admin` roles.
-- Role checks are enforced in PostgreSQL RLS. Hiding a navigation item is not the security boundary.
+## Current application mode: public aggregate-data demo
 
-## Gmail delivery / SMTP
-Supabase's default SMTP is for testing: it only sends to authorized team email addresses and has a very low project-wide rate limit. For verification emails to ordinary Gmail inboxes and real users, configure a custom SMTP provider.
+The deployed GitHub Pages application opens directly into the analytics workspace. It does not currently implement sign-up, sign-in, password reset, or an authenticated User Access screen. The Admin, Data Analyst, Researcher and Viewer selector is a **visual demonstration only**; it changes the interface label/navigation view and is not an authorization mechanism.
 
-1. Create a sender account with an SMTP provider such as Resend, Brevo, Postmark, SendGrid or AWS SES.
-2. Verify the sender domain/address and configure the provider's DNS instructions (SPF/DKIM; DMARC recommended).
-3. In Supabase Dashboard → Authentication → SMTP Settings, enable custom SMTP and enter the provider's host, port, username, password and sender address.
-4. In Authentication → URL Configuration, add the final GitHub Pages URL to allowed redirect URLs. Keep the app's Site URL aligned with the deployed URL.
-5. In Authentication → Email Templates, review the Confirm signup and Reset Password templates.
-6. Test a new sign-up with a Gmail inbox, click the confirmation link, then sign in.
+The Supabase database contains profile and role tables for a possible future authenticated edition. Those tables have RLS enabled. They do not turn the current no-login frontend into an authenticated application.
 
-Never put SMTP credentials, Supabase service-role keys or personal access tokens in the frontend or repository. Store backend write credentials as GitHub Actions repository secrets only.
+## Current database access boundary
 
-## Provision the first administrator
-After the intended owner account has registered and verified its email, run this query in the Supabase SQL editor, replacing the email with the exact owner email:
-```sql
-update public.app_user_roles r
-set role = 'admin'
-from auth.users u
-where r.user_id = u.id
-  and lower(u.email) = lower('OWNER_EMAIL_HERE');
-```
-Then sign out and sign back in so the application reloads the role.
+- Public browser access is read-only for aggregate research tables used by the dashboard.
+- Row-level security is enabled on the exposed public tables.
+- Browser users do not receive insert, update or delete privileges on the warehouse, mining or model tables.
+- ETL write access is performed by a server-side GitHub Actions job using the Supabase service-role key stored as a repository secret.
+- Never put the service-role key, SMTP credentials or personal access tokens in Vite variables, frontend code or repository files.
+- Do not place patient-level or private health information in this public research application.
 
-## GitHub Pages
-Repository Settings → Pages → Build and deployment → Source → **GitHub Actions**. Save, then run the **Deploy HealthTrend AI to GitHub Pages** workflow from Actions. Add the resulting URL to Supabase Auth allowed redirect URLs.
+## If authenticated accounts are added in a future release
+
+1. Implement and test Supabase Auth screens and session handling in the frontend.
+2. Configure email confirmation, password reset and custom SMTP in Supabase.
+3. Set the Site URL and allow-listed redirect URLs to the exact GitHub Pages URL.
+4. Keep new accounts on the least-privilege viewer role.
+5. Provision the intended administrator only after verifying the owner's account identity.
+6. Test RLS separately for viewer, researcher, analyst and admin accounts; do not rely on hiding navigation items.
+7. Enable leaked-password protection in Supabase Auth before enabling password-based accounts.
+
+Until those steps are implemented and tested, describe the deployed app as a public aggregate-data research demo, not a protected multi-user workspace.
