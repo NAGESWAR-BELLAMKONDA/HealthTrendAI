@@ -13,7 +13,7 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 from .metrics import forecast_metrics
 
-# Five annual cycles are the project's conservative monthly comparison protocol, aligned with the capstone presentation. The
+# Twenty-four consecutive months are the preliminary minimum; 36 months are recommended for a more stable monthly comparison. The
 # evaluation uses a chronological holdout; the longest uninterrupted segment
 # is selected so missing months are never silently interpolated.
 MIN_MONTHS_FOR_COMPARISON = 24
