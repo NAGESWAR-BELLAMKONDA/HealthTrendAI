@@ -44,13 +44,13 @@ def extract_monthly_positive_from_mmis_text(text: str, year: int, report_month: 
     if row_label is None:
         row_label = (
             "Positive Current Year"
-            if re.search(r"Positive\s+Current\\s+Year", section, re.IGNORECASE)
+            if re.search(r"Positive\s+Current\s+Year", section, re.IGNORECASE)
             else "TPC Current Year"
         )
     row_match = re.search(
         re.escape(row_label)
-        + r"(.*?)(?:Positive\\s+(?:Last Year|Avg Last 3 Years)|"
-          r"TPC\\s+(?:Last Year|Avg Last 3 Years|3 Year Average)|"
+        + r"(.*?)(?:Positive\s+(?:Last Year|Avg Last 3 Years)|"
+          r"TPC\s+(?:Last Year|Avg Last 3 Years|3 Year Average)|"
           r"There is an increase|$)",
         section,
         flags=re.IGNORECASE | re.DOTALL,
