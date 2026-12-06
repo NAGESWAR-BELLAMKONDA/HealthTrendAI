@@ -205,7 +205,7 @@ def load_hmis_ipd_monthly_csv(
     path: str | Path,
     state: str = "All India",
     district: str | None = None,
-    indicator_pattern: str = r"Total number of patients admitted \(Inpatients\) during the month",
+    indicator_pattern: str = r"Total number of patients admitted \(Inpatients\) during the month|14\.10\.1\s*Admissions",
 ) -> pd.DataFrame:
     """Extract monthly IPD admissions from an HMIS CSV without mixing categories.
 
