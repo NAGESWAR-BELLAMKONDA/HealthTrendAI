@@ -21,3 +21,17 @@ def test_rejects_short_report_row():
     text = "GRAPH 2 TPC Current Year 10695 7875 10827 13624 TPC 3 Year Average 1 2 3 4 GRAPH 3"
     with pytest.raises(ValueError, match="expected at least 12"):
         extract_tpc_from_mmis_text(text, 2025, 12)
+
+def test_detects_national_row_inside_graph_two_not_other_pdf_pages():
+    text = """GRAPH 2: MONTH WISE TREND OF TPC IN COUNTRY
+Jan Feb Mar Apr
+TPC Current Year 100 110 120 130
+TPC 3 Year Average 90 95 100 105
+GRAPH 3: PF
+GRAPH 2: MONTH WISE TREND OF POSITIVE IN CATEGORY I
+Positive Current Year 10 11 12 13
+"""
+    from healthtrend.ingestion import extract_monthly_positive_from_mmis_text
+
+    result = extract_monthly_positive_from_mmis_text(text, 2024)
+    assert result["cases"].tolist() == [100, 110, 120, 130]
