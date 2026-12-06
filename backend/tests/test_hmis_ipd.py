@@ -56,3 +56,18 @@ def test_load_hmis_ipd_requires_exact_indicator(tmp_path):
     frame.to_csv(path, index=False)
     with pytest.raises(ValueError, match="indicator"):
         load_hmis_ipd_monthly_csv(path)
+
+def test_load_hmis_m14_short_item_code_alias(tmp_path):
+    frame = pd.DataFrame({
+        "fiscal_year": ["2023-24", "2023-24"],
+        "month": ["January", "February"],
+        "state": ["All India", "All India"],
+        "indicator": ["14.10.1 Admissions", "14.10.1 Admissions"],
+        "category": ["TOTAL", "TOTAL"],
+        "value": [120000, 121000],
+    })
+    path = tmp_path / "hmis_m14_code.csv"
+    frame.to_csv(path, index=False)
+    out = load_hmis_ipd_monthly_csv(path)
+    assert out["date"].dt.strftime("%Y-%m").tolist() == ["2024-01", "2024-02"]
+    assert out["cases"].tolist() == [120000, 121000)
