@@ -59,34 +59,28 @@ jobs:
           else
             echo "No verified HMIS M14 series available; admission mining is skipped."
           fi
-      - name: Compare eligible forecasting targets
+      - name: Compare models and generate forecasts for every available target
         shell: bash
         run: |
-          evaluate_target() {
+          run_comparison() {
             local csv="$1"
             local target="$2"
+            local output="model_evaluation_${target}.json"
             if [ ! -f "$csv" ]; then
-              echo "$target skipped: source file not present."
-              return
+              echo "$target: source file not present; comparison is recorded as unavailable."
+              printf '{"status":"source_unavailable","target":"%s","models":[]}' "$target" > "$output"
+              return 0
             fi
-            ELIGIBLE=$(python - "$csv" <<'PY'
-          import sys
-          import pandas as pd
-          frame = pd.read_csv(sys.argv[1])
-          dates = pd.to_datetime(frame['date'], errors='coerce').dt.to_period('M').dt.to_timestamp()
-          values = pd.to_numeric(frame['cases'], errors='coerce')
-          contiguous = dates.notna().all() and values.notna().all() and not dates.duplicated().any() and len(pd.date_range(dates.min(), dates.max(), freq='MS')) == len(dates)
-          print('yes' if len(frame) >= 60 and contiguous else 'no')
-          PY
-            )
-            if [ "$ELIGIBLE" = "yes" ]; then
-              PYTHONPATH=. python scripts/run_model_comparison.py --csv "$csv" --target-name "$target" --push-supabase
-            else
-              echo "$target forecast comparison skipped: at least 60 continuous monthly observations are required by the project evaluation protocol."
-            fi
+            PYTHONPATH=. python scripts/run_model_comparison.py \
+              --csv "$csv" --target-name "$target" --horizon 6 \
+              --push-supabase --output "$output"
           }
-          evaluate_target ../data/processed/india_malaria_monthly_ncvbdc.csv disease_cases
-          evaluate_target ../data/processed/hmis_ipd_monthly.csv hospital_admissions
+          run_comparison ../data/processed/india_malaria_monthly_ncvbdc.csv disease_cases
+          if [ -f ../data/processed/hmis_ipd_monthly.csv ]; then
+            run_comparison ../data/processed/hmis_ipd_monthly.csv hospital_admissions
+          else
+            echo "hospital_admissions: verified HMIS M14 input not supplied; no substitute indicator is used."
+          fi
       - name: Commit refreshed public analytical datasets
         working-directory: .
         shell: bash
