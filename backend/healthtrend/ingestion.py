@@ -44,7 +44,7 @@ def extract_monthly_positive_from_mmis_text(text: str, year: int, report_month: 
     if row_label is None:
         row_label = (
             "Positive Current Year"
-            if re.search(r"Positive\\s+Current\\s+Year", section, re.IGNORECASE)
+            if re.search(r"Positive\s+Current\\s+Year", section, re.IGNORECASE)
             else "TPC Current Year"
         )
     row_match = re.search(
