@@ -13,10 +13,10 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 from .metrics import forecast_metrics
 
-# Two annual cycles are the minimum for a cautious monthly comparison. The
+# Five annual cycles are the project's conservative monthly comparison protocol, aligned with the capstone presentation. The
 # evaluation uses a chronological holdout; the longest uninterrupted segment
 # is selected so missing months are never silently interpolated.
-MIN_MONTHS_FOR_COMPARISON = 24
+MIN_MONTHS_FOR_COMPARISON = 60
 DEFAULT_FORECAST_HORIZON = 6
 
 
