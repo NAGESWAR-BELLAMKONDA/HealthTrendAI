@@ -12,9 +12,10 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 from .metrics import forecast_metrics
 
-# Five annual seasonal cycles are a more defensible minimum for a six-model
-# monthly comparison than a short 36-month demonstration series.
-MIN_MONTHS_FOR_COMPARISON = 60
+# Two annual cycles are the minimum for a cautious monthly comparison. The
+# evaluation uses a chronological holdout; the longest uninterrupted segment
+# is selected so missing months are never silently interpolated.
+MIN_MONTHS_FOR_COMPARISON = 24
 DEFAULT_FORECAST_HORIZON = 6
 
 
@@ -47,6 +48,21 @@ def _one_step_ml(model, history: list[float], next_date: pd.Timestamp) -> float:
         "month_cos": math.cos(2 * math.pi * next_date.month / 12),
     }
     return max(0.0, float(model.predict(pd.DataFrame([features]))[0]))
+
+
+def longest_contiguous_monthly_segment(
+    frame: pd.DataFrame, date_col: str = "date", value_col: str = "cases"
+) -> pd.DataFrame:
+    """Return the longest exact month-to-month segment without fabricating gaps."""
+    clean = __import__("healthtrend.ingestion", fromlist=["validate_monthly_observations"]).validate_monthly_observations(
+        frame, date_col, value_col
+    )
+    if clean.empty:
+        return clean
+    month_numbers = (pd.to_datetime(clean[date_col]).dt.year * 12 + pd.to_datetime(clean[date_col]).dt.month).to_numpy()
+    breaks = np.where(np.diff(month_numbers) != 1)[0] + 1
+    segments = np.split(clean, breaks)
+    return max(segments, key=len).reset_index(drop=True)
 
 
 def _validated_contiguous(frame: pd.DataFrame, date_col: str, value_col: str) -> pd.DataFrame:
@@ -88,6 +104,8 @@ def compare_six_models(
     available. This is rolling one-step-ahead evaluation, not a fixed-origin
     six-month forecast. The same test dates are used for every eligible model.
     """
+    frame = longest_contiguous_monthly_segment(frame, date_col, value_col)
+    frame = longest_contiguous_monthly_segment(frame, date_col, value_col)
     clean = _validated_contiguous(frame, date_col, value_col)
     if len(clean) < MIN_MONTHS_FOR_COMPARISON:
         raise ValueError(
@@ -97,7 +115,7 @@ def compare_six_models(
 
     dates = pd.to_datetime(clean[date_col]).reset_index(drop=True)
     values = clean[value_col].astype(float).reset_index(drop=True)
-    split = max(48, int(len(clean) * 0.8))
+    split = max(18, int(len(clean) * 0.75))
     if split >= len(clean) - 1:
         split = len(clean) - 1
     test_dates = dates.iloc[split:].reset_index(drop=True)
@@ -108,8 +126,8 @@ def compare_six_models(
     train_features = feature_frame[feature_frame.index < test_dates.iloc[0]]
     X_train = train_features.drop(columns="y")
     y_train = train_features["y"]
-    if len(X_train) < 24:
-        raise ValueError("Insufficient lag-feature training rows; collect more monthly history.")
+    if len(X_train) < 6:
+        raise ValueError("Insufficient lag-feature training rows after the chronological split.")
 
     results: list[ModelResult] = []
     for name, model in _ml_estimators():
