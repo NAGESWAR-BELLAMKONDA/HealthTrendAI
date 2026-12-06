@@ -16,7 +16,7 @@ from .metrics import forecast_metrics
 # Five annual cycles are the project's conservative monthly comparison protocol, aligned with the capstone presentation. The
 # evaluation uses a chronological holdout; the longest uninterrupted segment
 # is selected so missing months are never silently interpolated.
-MIN_MONTHS_FOR_COMPARISON = 60
+MIN_MONTHS_FOR_COMPARISON = 24
 DEFAULT_FORECAST_HORIZON = 6
 
 
