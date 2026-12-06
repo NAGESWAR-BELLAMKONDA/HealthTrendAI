@@ -27,11 +27,13 @@ def validate_monthly_observations(frame: pd.DataFrame, date_col: str = "date", v
     return out.reset_index(drop=True)
 
 
-def extract_monthly_positive_from_mmis_text(text: str, year: int, report_month: int, row_label: str) -> pd.DataFrame:
+def extract_monthly_positive_from_mmis_text(text: str, year: int, report_month: int | None = None, row_label: str | None = None) -> pd.DataFrame:
     """Extract the exact monthly positive-case row from an NCVBDC MMIS PDF's text."""
-    if not 1 <= report_month <= 12:
+    if report_month is not None and not 1 <= report_month <= 12:
         raise ValueError("report_month must be 1..12")
     upper = text.upper()
+    if row_label is None:
+        row_label = "Positive Current Year" if re.search(r"Positive Current Year", text, re.IGNORECASE) else "TPC Current Year"
     start = upper.find("GRAPH 2")
     end = upper.find("GRAPH 3", start + 1)
     if start < 0:
@@ -46,8 +48,11 @@ def extract_monthly_positive_from_mmis_text(text: str, year: int, report_month: 
         raise ValueError(f"Could not locate row: {row_label}")
     raw_values = re.findall(r"(?<![A-Za-z])\d[\d,]*", row_match.group(1))
     values = [int(v.replace(",", "")) for v in raw_values]
-    if len(values) < report_month:
+    if not values:
+        raise ValueError(f"No numeric values found for {row_label}")
+    if report_month is not None and len(values) < report_month:
         raise ValueError(f"Report contains {len(values)} values for {row_label}, expected at least {report_month}")
+    report_month = report_month or len(values)
     rows = [
         {"date": pd.Timestamp(year=year, month=m, day=1), "cases": values[m - 1],
          "country": "India", "disease": "Malaria", "indicator": "TPC" if row_label.upper().startswith("TPC") else "Positive"}
@@ -61,7 +66,7 @@ def extract_tpc_from_mmis_text(text: str, year: int, report_month: int) -> pd.Da
     return extract_monthly_positive_from_mmis_text(text, year, report_month, "TPC Current Year")
 
 
-def extract_monthly_positive_from_mmis_pdf(pdf_path: str | Path, year: int, report_month: int, row_label: str) -> pd.DataFrame:
+def extract_monthly_positive_from_mmis_pdf(pdf_path: str | Path, year: int, report_month: int | None = None, row_label: str | None = None) -> pd.DataFrame:
     try:
         import pdfplumber
     except ImportError as exc:
