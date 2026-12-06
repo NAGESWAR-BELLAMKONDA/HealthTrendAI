@@ -7,9 +7,9 @@ from healthtrend.models import (
 )
 
 
-def test_model_comparison_requires_at_least_60_months():
+def test_model_comparison_requires_at_least_24_months():
     frame = pd.DataFrame({"date": pd.date_range("2024-01-01", periods=16, freq="MS"), "cases": range(16)})
-    with pytest.raises(ValueError, match="at least 60"):
+    with pytest.raises(ValueError, match="at least 24"):
         compare_six_models(frame)
 
 
@@ -27,5 +27,5 @@ def test_model_comparison_rejects_shortest_segment_when_all_segments_too_short()
     dates = list(pd.date_range("2020-01-01", periods=12, freq="MS"))
     dates += list(pd.date_range("2022-01-01", periods=11, freq="MS"))
     frame = pd.DataFrame({"date": dates, "cases": range(len(dates))})
-    with pytest.raises(ValueError, match="at least 60"):
+    with pytest.raises(ValueError, match="at least 24"):
         compare_six_models(frame)
