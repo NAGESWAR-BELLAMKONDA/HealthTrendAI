@@ -1,64 +1,65 @@
-# HealthTrend AI — deployment and release audit
+# HealthTrend AI — final DWDM implementation audit
 
 Audit date: 7 December 2026  
 Repository: https://github.com/NAGESWAR-BELLAMKONDA/HealthTrendAI  
 Live application: https://nageswar-bellamkonda.github.io/HealthTrendAI/
 
-## Verified in this release
+## Alignment with the capstone PPT
 
-- Added a Data Quality & Preprocessing page that profiles the live warehouse records for source-aware duplicate keys, missing required fields, invalid counts, estimated rows and missing monthly periods by disease/location series.
-- Added observed monthly trend visualization and persisted trend/anomaly/clustering/decomposition result summaries to Data Mining Studio.
-- Updated the browser data refresh to handle missing optional dimension joins without dropping fact rows and to report request failures while always clearing the loading state.
-- Corrected the mining persistence script to use the database's idempotent natural-key upsert rather than delete-then-insert.
-- Added a Supabase ETL lifecycle logger and GitHub Actions steps to record pipeline start, success and failure in `etl_logs`.
-- Clarified that the deployed app is a public aggregate-data research demo. Its Admin/Analyst/Researcher/Viewer selector is a visual role preview, not authentication or access control.
-- Updated authentication and deployment documentation to describe the actual no-login/public-read access model.
-- GitHub Actions CI passed for commit `4f0672bf1011f156ed577a8c556cd1ae19395326`: frontend typecheck, production build and Python tests.
-- GitHub Pages deployment completed successfully for the same commit.
+The 13-slide presentation defines four problems: fragmented healthcare data; difficulty identifying disease trend/seasonal/geographical patterns; unreliable disease/admission forecasts; and the need for empirical ML vs time-series comparison.
 
-## Verified data state
+The implementation follows the three academic modules:
+1. Data Warehousing & Preprocessing — official-source ingestion, validation, ETL, star schema and provenance.
+2. Disease Trend Mining & ML Analysis — trend, MAD anomaly screening, K-means, STL and Decision Tree/Random Forest/XGBoost.
+3. Time-Series Forecasting & Model Comparison — ARIMA/SARIMA/Prophet, common chronological backtest, MAE/RMSE/MAPE and separate future horizon.
 
-| Measure | Verified value |
-|---|---:|
-| Disease-case fact rows | 31 |
-| Distinct observed months | 31 |
-| Date range | Jan 2023–Oct 2025 |
-| Duplicate source-aware fact keys | 0 |
-| Estimated disease rows | 0 |
-| Hospital-admission fact rows | 0 |
-| Persisted model runs | 0 |
-| Persisted forecast/backtest points | 0 |
-| Persisted descriptive mining results | 2 (trend and anomaly) |
+The dashboard has been simplified to four workspaces: Overview; Data Warehouse & ETL; Disease Mining & ML; Forecasting & Comparison. Separate duplicate screens for Disease Explorer, Data Quality, Data Sources, ML Laboratory and Model Comparison have been removed/merged. The visual role selector has also been removed; it was never authentication.
 
-The malaria series has a gap in October–December 2023. It is national monthly malaria-positive surveillance data, not hospital-admissions data, district-level data or a live hospital feed. The existing six-model comparison requires at least 36 contiguous monthly observations and therefore remains correctly blocked. No missing observations or model scores are fabricated.
+## Current Supabase snapshot
 
-The mining implementation supports trend analysis, robust MAD anomaly screening, K-means pattern clustering and STL seasonal decomposition. The current database has only two persisted mining outputs; the cluster/decomposition outputs need a successful ETL run to refresh and persist their eligible/insufficient-data statuses.
+- Disease-case fact rows: 31; date range Jan 2023–Oct 2025.
+- Observed months: 31, with Oct–Dec 2023 absent.
+- Hospital-admission fact rows: 0.
+- Model runs: 0.
+- Forecast points: 0.
+- Persisted mining results at the last inspected snapshot: 2 (trend analysis and anomaly screening).
+- ETL log query at the time of audit returned no rows; the live credentialed pipeline has not yet been proven end-to-end.
 
-## Database access and security
+The current malaria data is India-wide disease surveillance data, not hospital admissions or a real-time facility feed. Do not use disease cases as a proxy for inpatient admissions.
 
-- RLS is enabled on all inspected exposed public tables.
-- Aggregate research tables currently have public read policies and anonymous SELECT privileges by design, so the no-login public dashboard can load.
-- Browser write privileges on warehouse, mining, model and forecast tables are not granted to anonymous users.
-- ETL write operations are intended to use the Supabase service-role key only in GitHub Actions secrets. Never expose it to Vite or browser code.
-- Supabase Security Advisor reports one warning: leaked-password protection is disabled. The current frontend does not expose password sign-in, but enable this before introducing authenticated password accounts.
-- The profile and role tables exist in Supabase, but the current frontend does not provide sign-up, sign-in, password reset or authenticated user management. The visual role selector is not a security boundary.
-- Use aggregate public data only. Do not put patient-identifiable or private health information in this public research application.
+## PPT correction
 
-## Operational release gates still requiring owner action or external data
+Slide 11 explicitly labels its six model metrics and charts as illustrative/randomly generated demo values. These are not research results and must not be copied into the dashboard, report or conclusion. Only metrics produced from actual model predictions on a common held-out test period can be reported.
 
-1. Confirm the GitHub Actions repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured. Secret values cannot be inspected through repository content.
-2. Manually run **HealthTrend AI — Scheduled Data Pipeline** from GitHub Actions and verify the matching `etl_logs` row reaches `succeeded`. The new lifecycle logging code has passed CI/build, but a live credentialed ETL execution has not yet been verified.
-3. The current ingestion script downloads a fixed, validated set of official MMIS reports ending October 2025. It does not automatically discover every newly published report. The September 2026 report's available chart-read values are approximate and are intentionally excluded from exact-value training data.
-4. Obtain a verified monthly HMIS M14 inpatient-admissions dataset before claiming that hospital-admissions forecasting is operational. The admissions fact table is empty.
-5. If authenticated accounts are desired later, implement the actual Supabase Auth UI/session flow, configure custom SMTP and redirects, enable leaked-password protection, and test RLS with separate real accounts. Do not treat the current demo role selector as account-based authorization.
-6. Complete a manual browser smoke test on desktop and mobile (navigation, refresh, empty/error states, Realtime updates and responsive charts).
+Slide 12's claim that both disease and hospital-admission forecasting are achieved is not supported by the present dataset. The report must distinguish completed disease trend mining from the currently unavailable admission-forecasting target.
 
-## CI and deployment
+## Changes in this implementation
 
-- CI workflow: https://github.com/NAGESWAR-BELLAMKONDA/HealthTrendAI/actions/runs/47689053486
-- Pages deployment: https://github.com/NAGESWAR-BELLAMKONDA/HealthTrendAI/actions/runs/47689053478
-- Both workflows completed successfully for commit `4f0672bf1011f156ed577a8c556cd1ae19395326`.
+- Reworked the model engine to provide separate historical rolling one-step backtesting and six-month future forecasts.
+- Future predictions are stored with null actual values and are separated in the dashboard from historical test predictions.
+- Prediction bounds are persisted only where the forecasting model supplies them; tree-based models do not claim calibrated intervals.
+- Raised the monthly seasonal model eligibility rule to 60 continuous observations (five annual cycles). This is a conservative project protocol, not a universal statistical law.
+- Added deterministic eligibility tests for short/gapped series and forecast-horizon validation.
+- Added model-run natural-key uniqueness to support idempotent experiment upserts without deleting prior results.
+- Updated the scheduled ETL dependency list to include XGBoost, Statsmodels and Prophet.
+- Simplified the UI to four workspaces aligned with the PPT modules.
+- Updated README and methodology to document the actual target, data gaps, holdout method, future horizon and research limitations.
+
+## Remaining external dependencies / release gates
+
+1. The disease series must be extended using exact, source-verified monthly NCVBDC observations until it has at least 60 consecutive months. The 2023 Q4 gap must be recovered from exact official data or remain a gap.
+2. A verified monthly HMIS M14 inpatient-admissions series must be obtained and ingested separately. Do not substitute Family Planning, Maternal Health, Immunization or disease-case counts.
+3. Configure and verify GitHub Actions secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, then manually run the scheduled ETL workflow and confirm an `etl_logs` success row.
+4. Run the model workflow after an eligible target exists; inspect persisted model runs, same-date backtests and future forecasts.
+5. Complete manual browser testing on desktop/mobile, including refresh, empty states, source links and Realtime updates.
+
+## CI, deployment and database migration
+
+- The model experiment unique constraint was applied directly to the connected Supabase database; its idempotent migration is committed at `supabase/migrations/202612070001_model_runs_idempotency.sql`.
+- The repository CI workflow runs TypeScript typecheck/build and Python tests.
+- GitHub Pages is deployed from the main branch.
+- The public app remains a public aggregate-data research demo, not authenticated multi-user software.
 
 ## Release decision
 
-**The public demo is built, CI-tested and deployed. It is not yet an unconditional production operations handover.** The live credentialed ETL run, secret configuration, current source refresh and verified hospital-admissions dataset remain outstanding. Describe this as an aggregate public-health data warehouse, mining and model-evaluation capstone—not a clinical decision-support system.
+**The project architecture, implementation and deployment are being brought into alignment with the B.Tech DWDM capstone. It is not yet an end-to-end validated forecasting system.** Disease trend mining is supported by current data; model comparison and future forecasts are correctly gated until source completeness is achieved; hospital-admission forecasting requires its own verified M14 dataset. This limitation must be stated clearly in the final report and viva.
