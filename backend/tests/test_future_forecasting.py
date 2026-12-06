@@ -22,7 +22,7 @@ def test_future_forecast_rejects_short_series_before_fitting():
         "date": pd.date_range("2020-01-01", periods=MIN_MONTHS_FOR_COMPARISON - 1, freq="MS"),
         "cases": range(MIN_MONTHS_FOR_COMPARISON - 1),
     })
-    with pytest.raises(ValueError, match="at least 24"):
+    with pytest.raises(ValueError, match="at least 60"):
         forecast_six_models(frame, horizon=6)
 
 
@@ -30,7 +30,7 @@ def test_future_forecast_selects_longest_observed_segment_without_filling_gaps()
     dates = list(pd.date_range("2018-01-01", periods=MIN_MONTHS_FOR_COMPARISON + 1, freq="MS"))
     dates.pop(10)
     frame = pd.DataFrame({"date": dates, "cases": range(len(dates))})
-    with pytest.raises(ValueError, match="at least 24"):
+    with pytest.raises(ValueError, match="at least 60"):
         forecast_six_models(frame, horizon=6)
 
 
