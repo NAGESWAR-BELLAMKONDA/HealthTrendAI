@@ -32,22 +32,22 @@ jobs:
         id: etl
         run: PYTHONPATH=. python scripts/log_pipeline.py start
       - name: Download and upsert official MMIS reports
-        run: PYTHONPATH=. python scripts/ingest_mmis.py --push-supabase --output ../../data/processed/india_malaria_monthly_tpc_2023_2025.csv
+        run: PYTHONPATH=. python scripts/ingest_mmis.py --push-supabase --output ../../data/processed/india_malaria_monthly_ncvbdc.csv
       - name: Run descriptive data-mining pipeline
-        run: PYTHONPATH=. python scripts/run_data_mining.py --csv ../data/processed/india_malaria_monthly_tpc_2023_2025.csv --target-name disease_cases --push-supabase
+        run: PYTHONPATH=. python scripts/run_data_mining.py --csv ../data/processed/india_malaria_monthly_ncvbdc.csv --target-name disease_cases --push-supabase
       - name: Compare forecasting models when data is sufficient
         shell: bash
         run: |
           ELIGIBLE=$(python - <<'PY'
           import pandas as pd
-          frame = pd.read_csv('../data/processed/india_malaria_monthly_tpc_2023_2025.csv')
+          frame = pd.read_csv('../data/processed/india_malaria_monthly_ncvbdc.csv')
           dates = pd.to_datetime(frame['date'], errors='coerce').dt.to_period('M').dt.to_timestamp()
           contiguous = dates.notna().all() and not dates.duplicated().any() and len(pd.date_range(dates.min(), dates.max(), freq='MS')) == len(dates)
           print('yes' if len(frame) >= 60 and contiguous else 'no')
           PY
           )
           if [ "$ELIGIBLE" = "yes" ]; then
-            PYTHONPATH=. python scripts/run_model_comparison.py --csv ../data/processed/india_malaria_monthly_tpc_2023_2025.csv --target-name disease_cases --push-supabase
+            PYTHONPATH=. python scripts/run_model_comparison.py --csv ../data/processed/india_malaria_monthly_ncvbdc.csv --target-name disease_cases --push-supabase
           else
             echo "Forecast comparison skipped: at least 60 continuous monthly observations (five seasonal cycles) are required."
           fi
@@ -56,7 +56,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/processed/india_malaria_monthly_tpc_2023_2025.csv
+          git add data/processed/india_malaria_monthly_ncvbdc.csv
           git diff --cached --quiet || git commit -m "data: refresh verified national malaria observations"
           git push
       - name: Record ETL run success
