@@ -11,6 +11,7 @@ from healthtrend.mining import analyze_monthly
 
 
 def persist(outputs: list[dict], target_name: str) -> None:
+    """Idempotently persist one result per analysis definition and date range."""
     from supabase import create_client
 
     client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
@@ -21,16 +22,13 @@ def persist(outputs: list[dict], target_name: str) -> None:
             "location_id": None,
             "disease_id": None,
         }
-        delete_query = (
-            client.table("mining_results").delete()
-            .eq("target_name", target_name)
-            .eq("analysis_type", item["analysis_type"])
-            .eq("algorithm", item["algorithm"])
-            .eq("period_start", item["period_start"])
-            .eq("period_end", item["period_end"])
-        )
-        delete_query.execute()
-        client.table("mining_results").insert(payload).execute()
+        client.table("mining_results").upsert(
+            payload,
+            on_conflict=(
+                "analysis_type,target_name,location_id,disease_id,"
+                "period_start,period_end,algorithm"
+            ),
+        ).execute()
 
 
 def main() -> None:
