@@ -47,7 +47,7 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 
 ## Remaining external dependencies / release gates
 
-1. The disease series must contain an uninterrupted segment of at least 24 exact, source-verified NCVBDC monthly observations. The comparison pipeline now automatically selects the longest valid segment; the 2023 Q4 gap is not filled or concealed.
+1. The disease series must contain an uninterrupted segment of at least 60 exact, source-verified NCVBDC monthly observations. The comparison pipeline now automatically selects the longest valid segment; the 2023 Q4 gap is not filled or concealed.
 2. A verified monthly HMIS M14 inpatient-admissions series must be obtained and ingested separately. Do not substitute Family Planning, Maternal Health, Immunization or disease-case counts.
 3. Configure and verify GitHub Actions secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, then manually run the scheduled ETL workflow and confirm an `etl_logs` success row.
 4. Run the model workflow after an eligible target exists; inspect persisted model runs, same-date backtests and future forecasts.
