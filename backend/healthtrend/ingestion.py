@@ -47,10 +47,14 @@ def extract_monthly_positive_from_mmis_text(text: str, year: int, report_month: 
             if re.search(r"Positive\s+Current\s+Year", section, re.IGNORECASE)
             else "TPC Current Year"
         )
+    # PDF text extraction may insert line breaks or repeated spaces inside
+    # table labels. Match label whitespace flexibly while keeping the value
+    # capture bounded by the following comparison row.
+    label_pattern = re.sub(r"\\\\? ", r"\\s+", re.escape(row_label))
     row_match = re.search(
-        re.escape(row_label)
-        + r"(.*?)(?:Positive\s+(?:Last Year|Avg Last 3 Years)|"
-          r"TPC\s+(?:Last Year|Avg Last 3 Years|3 Year Average)|"
+        label_pattern
+        + r"(.*?)(?:Positive\\s+(?:Last Year|Avg Last 3 Years)|"
+          r"TPC\\s+(?:Last Year|Avg Last 3 Years|3 Year Average)|"
           r"There is an increase|$)",
         section,
         flags=re.IGNORECASE | re.DOTALL,
