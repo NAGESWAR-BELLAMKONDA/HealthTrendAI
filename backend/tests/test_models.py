@@ -7,9 +7,9 @@ from healthtrend.models import (
 )
 
 
-def test_model_comparison_requires_at_least_24_months():
+def test_model_comparison_requires_at_least_60_months():
     frame = pd.DataFrame({"date": pd.date_range("2024-01-01", periods=16, freq="MS"), "cases": range(16)})
-    with pytest.raises(ValueError, match="at least 24"):
+    with pytest.raises(ValueError, match="at least 60"):
         compare_six_models(frame)
 
 
