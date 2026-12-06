@@ -63,3 +63,20 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 ## Release decision
 
 **The project architecture, implementation and deployment are being brought into alignment with the B.Tech DWDM capstone. It is not yet an end-to-end validated forecasting system.** Disease trend mining is supported by current data; model comparison and future forecasts are correctly gated until source completeness is achieved; hospital-admission forecasting requires its own verified M14 dataset. This limitation must be stated clearly in the final report and viva.
+
+## Premium product presentation and operational automation — 7 December 2026
+
+- The Overview now explicitly presents the four PPT problem areas (fragmented data, hidden patterns, uncertain demand, and lack of fair model selection) beside the implementation flow (integrate, discover, evaluate, forecast).
+- The hero visual uses a purposeful animated data-intelligence motif; the workflow steps and connectors communicate the ETL → warehouse → mining → model evaluation → forecast path. Motion respects prefers-reduced-motion.
+- The generic “LIVE SYNC” label was renamed “WAREHOUSE SYNC” to avoid implying that monthly public-source data is a live patient feed.
+- A new automation monitor reads the latest Supabase ETL log entries and displays run status/history.
+- The monthly GitHub Actions job now discovers report links from the official NCVBDC MMIS index. It prefers exact national current-year rows and can combine CAT 1+2+3 archive totals only when all three reports parse and have identical monthly coverage. It skips malformed/incomplete archive groups rather than fabricating values.
+- The parser infers exact month coverage from the current-year row, and tests cover dynamic report discovery and row-length inference.
+- The scheduled output CSV is now `data/processed/india_malaria_monthly_ncvbdc.csv`.
+
+## Remaining release gates
+
+- The automatic MMIS workflow must execute successfully with the repository secrets and the resulting source coverage must be inspected; code and CI passing do not prove the government portal's current HTML/PDF layouts will parse on the live run.
+- The 2023 Oct–Dec gap may remain. If so, monthly model comparison must remain gated until a valid contiguous series meets the project's 60-month seasonal evaluation threshold.
+- The hospital-admissions target remains blocked until a verifiable M14 monthly inpatient-admissions export is obtained. Do not use a different HMIS indicator as a proxy.
+- CI success proves frontend typecheck/build and unit tests only. It does not prove Supabase writes, scheduled ETL credentials, admission ingestion, or a real forecast experiment.
