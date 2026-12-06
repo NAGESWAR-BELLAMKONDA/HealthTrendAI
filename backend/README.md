@@ -34,7 +34,7 @@ PYTHONPATH=. python scripts/ingest_hmis_ipd.py \
 Add `--push-supabase` only with trusted server-side secrets.
 
 ## Model comparison
-`healthtrend.models.compare_six_models` implements Decision Tree, Random Forest, XGBoost, ARIMA, SARIMA and Prophet when optional packages are installed. All models use a common chronological holdout and rolling one-step-ahead information set. A minimum of 36 contiguous monthly observations is required; missing months are not silently filled.
+`healthtrend.models.compare_six_models` implements Decision Tree, Random Forest, XGBoost, ARIMA, SARIMA and Prophet when optional packages are installed. All models use a common chronological holdout and rolling one-step-ahead information set. A minimum of 60 contiguous monthly observations is required for the capstone benchmark; missing months are not silently filled.
 
 ```bash
 PYTHONPATH=. python scripts/run_model_comparison.py --csv ../data/processed/hmis_ipd_monthly.csv --target-name hospital_admissions --push-supabase
