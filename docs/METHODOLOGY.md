@@ -12,7 +12,7 @@ The project addresses fragmented public-health datasets, difficult disease-patte
 
 The currently loaded target is India national monthly malaria-positive cases from NCVBDC MMIS. It is not hospital admissions. The hospital-admission target is a separate fact table and remains unavailable until a verified monthly HMIS M14 inpatient-admissions dataset is ingested. Disease cases must never be used as a proxy for admissions.
 
-The committed malaria series has 31 exact monthly observations (Jan–Sep 2023, Jan–Dec 2024, Jan–Oct 2025) and a three-month gap (Oct–Dec 2023). No chart-read approximations or interpolated values are included.
+The scheduled ingestion now discovers national country reports and archived category reports from the official NCVBDC MMIS index. Where only category reports are published, it aggregates the three mutually exclusive categories only after verifying that all three exact monthly rows are available for the same months. The actual observation count and any gaps are determined by the successful source extraction on each run. No chart-read approximations or interpolated values are included.
 
 ## Data warehouse and ETL
 
@@ -46,3 +46,8 @@ The lowest error alone does not automatically establish the best operational mod
 ## Research integrity and safety
 
 The original PPT slide 11 labels its numbers as randomly generated illustrative demo results. They are not empirical findings and must not appear as model results. This project uses aggregate public data only; it is not a diagnosis tool or clinical decision-support system.
+
+
+## Automated source refresh
+
+The GitHub Actions pipeline runs monthly, discovers current official MMIS PDF links from the NCVBDC index, extracts exact current-year monthly positive/TPC rows, validates them, upserts the source and warehouse facts, runs descriptive mining, and attempts model evaluation only when the monthly series meets the pre-defined eligibility checks. Every execution is written to the ETL log table and displayed in the dashboard. This is a monthly publication-driven refresh, not live patient monitoring. Hospital admissions remain a separate target and require an exact HMIS M14 source export.
