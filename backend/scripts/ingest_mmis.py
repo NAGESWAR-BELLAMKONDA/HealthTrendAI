@@ -13,6 +13,7 @@ import requests
 
 from healthtrend.ingestion import (
     extract_monthly_positive_from_mmis_pdf,
+    merge_verified_monthly_history,
     validate_monthly_observations,
 )
 
@@ -188,7 +189,7 @@ def download_reports(raw_dir: Path) -> pd.DataFrame:
     return combined
 
 
-def upsert_supabase(frame: pd.DataFrame) -> None:
+def upsert_supabase(frame: pd.DataFrame) -> pd.DataFrame:
     from supabase import create_client
     client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
     source_ids = {}
@@ -248,6 +249,31 @@ def upsert_supabase(frame: pd.DataFrame) -> None:
         facts, on_conflict="date_key,location_id,disease_id,source_id"
     ).execute()
 
+    # Model comparison must use the full verified warehouse history, not just
+    # the latest report's partial year-to-date row. Read back all persisted
+    # national malaria months after the current source upsert.
+    history_response = (
+        client.table("fact_disease_cases")
+        .select("case_count,dim_date(full_date)")
+        .eq("location_id", location["id"])
+        .eq("disease_id", disease["id"])
+        .order("date_key")
+        .range(0, 4999)
+        .execute()
+    )
+    history_rows = []
+    for item in history_response.data or []:
+        date_dimension = item.get("dim_date") or {}
+        if isinstance(date_dimension, list):
+            date_dimension = date_dimension[0] if date_dimension else {}
+        if date_dimension.get("full_date") is not None and item.get("case_count") is not None:
+            history_rows.append({
+                "date": date_dimension["full_date"],
+                "cases": item["case_count"],
+            })
+    historical = pd.DataFrame(history_rows, columns=["date", "cases"])
+    return merge_verified_monthly_history(frame[["date", "cases"]], historical)
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -258,14 +284,14 @@ def main() -> None:
     args = parser.parse_args()
     repo_root = Path(__file__).resolve().parents[2]
     frame = download_reports(repo_root / "data" / "raw" / "mmis")
+    if args.push_supabase:
+        frame = upsert_supabase(frame)
+        print("Upserted current NCVBDC report and rebuilt the full verified national warehouse history")
     output = (Path(__file__).resolve().parent / args.output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     frame.to_csv(output, index=False)
-    print(f"Validated {len(frame)} monthly observations: {frame['date'].min()} to {frame['date'].max()}")
+    print(f"Validated {len(frame)} verified monthly observations: {frame['date'].min()} to {frame['date'].max()}")
     print(f"Saved {output}")
-    if args.push_supabase:
-        upsert_supabase(frame)
-        print("Upserted NCVBDC source metadata, dimensions and malaria case facts to Supabase")
 
 
 if __name__ == "__main__":
