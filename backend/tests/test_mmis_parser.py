@@ -1,5 +1,6 @@
+import pandas as pd
 import pytest
-from healthtrend.ingestion import extract_tpc_from_mmis_text
+from healthtrend.ingestion import extract_tpc_from_mmis_text, merge_verified_monthly_history
 
 
 def test_extracts_monthly_tpc_from_report_table():
@@ -47,3 +48,19 @@ GRAPH 3: PF
 """
     result = extract_tpc_from_mmis_text(text, 2024, 4)
     assert result["cases"].tolist() == [100, 110, 120, 130]
+
+
+def test_merges_current_verified_report_with_full_history_without_filling_gaps():
+    historical = pd.DataFrame({
+        "date": pd.date_range("2024-01-01", periods=3, freq="MS"),
+        "cases": [10, 20, 30],
+    })
+    current = pd.DataFrame({
+        "date": pd.to_datetime(["2024-03-01", "2024-05-01"]),
+        "cases": [33, 50],
+    })
+    merged = merge_verified_monthly_history(current, historical)
+    assert merged["date"].dt.strftime("%Y-%m").tolist() == [
+        "2024-01", "2024-02", "2024-03", "2024-05"
+    ]
+    assert merged["cases"].tolist() == [10, 20, 33, 50]
