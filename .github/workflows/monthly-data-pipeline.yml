@@ -28,6 +28,9 @@ jobs:
         run: |
           test -n "$SUPABASE_URL" || (echo "Missing repository secret SUPABASE_URL" && exit 1)
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || (echo "Missing repository secret SUPABASE_SERVICE_ROLE_KEY" && exit 1)
+      - name: Record ETL run start
+        id: etl
+        run: PYTHONPATH=. python scripts/log_pipeline.py start
       - name: Download and upsert official MMIS reports
         run: PYTHONPATH=. python scripts/ingest_mmis.py --push-supabase --output ../../data/processed/india_malaria_monthly_tpc_2023_2025.csv
       - name: Run descriptive data-mining pipeline
@@ -56,3 +59,9 @@ jobs:
           git add data/processed/india_malaria_monthly_tpc_2023_2025.csv
           git diff --cached --quiet || git commit -m "data: refresh verified national malaria observations"
           git push
+      - name: Record ETL run success
+        if: success()
+        run: PYTHONPATH=. python scripts/log_pipeline.py finish --run-id "${{ steps.etl.outputs.run_id }}" --status succeeded --message "MMIS ingestion and descriptive mining completed."
+      - name: Record ETL run failure
+        if: failure() && steps.etl.outputs.run_id != ''
+        run: PYTHONPATH=. python scripts/log_pipeline.py finish --run-id "${{ steps.etl.outputs.run_id }}" --status failed --message "A GitHub Actions pipeline step failed. Inspect this workflow run for details."
