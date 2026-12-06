@@ -46,7 +46,25 @@ A free, publicly downloadable, long-span monthly Indian inpatient-admissions CSV
 
 If the official HMIS portal provides monthly PDF exports for the chosen geography and period, they can be processed after layout and exact indicator validation. If you already have an HMIS M14 CSV, place it in `data/raw/hmis/` and use the project's parser; the ETL requires the exact indicator, TOTAL category and combined facility aggregate, preserves source notes, rejects duplicates/negative values and never interpolates gaps.
 
-## 4. Data-quality rules
+## 5. Automated NCVBDC report discovery
+
+The scheduled ETL now scrapes the official MMIS index rather than relying on a hard-coded three-report list:
+
+- Official index: https://ncvbdc.mohfw.gov.in/index1.php?font=Normal&level=1&lid=3957&sublinkid=5879&theme=Green
+- For years with a national “MMIS Report Country” PDF, the exact country-level current-year positive/TPC row is preferred.
+- For archive years where the index exposes only CAT 1, CAT 2 and CAT 3 reports, the pipeline combines the three exact category rows only when all three reports parse and have identical month coverage. These categories are the official mutually exclusive state groups.
+- The parser infers the number of available months from the extracted current-year row; it does not fill blanks or infer values from chart pixels.
+- When any category is missing, row extraction fails, or month coverage differs, that archive year is skipped and the reason is written to the job log. The rest of the valid official reports can still be ingested.
+- A direct national report takes precedence over category aggregation for the same month to prevent double counting.
+- Every run records an ETL lifecycle entry in Supabase. The dashboard displays the latest execution and recent run history.
+
+The pipeline runs monthly on GitHub Actions and can also be started manually from the repository Actions tab. It requires repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Its automation cadence is monthly-publication refresh, not a live surveillance feed.
+
+## 6. Admission data is still a separate release gate
+
+The workflow does not scrape an unverified HMIS indicator or substitute unrelated service-delivery metrics. HMIS is a monthly facility-level aggregate reporting system, but the publicly downloadable, long-span M14 inpatient-admissions series has not yet been verified in a machine-readable source. The current admission fact table therefore remains empty until a valid source export is available. The existing parser accepts a validated M14 CSV and checks the exact inpatient-admissions indicator and aggregate category before loading it.
+
+## 7. Data-quality rules
 
 - Preserve source URL, publisher, report period, geography, indicator text and extraction timestamp.
 - Keep missing values distinct from zero.
