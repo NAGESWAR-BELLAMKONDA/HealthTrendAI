@@ -61,7 +61,7 @@ def persist_results(
             "status": "completed",
             "parameters": {
                 "evaluation": "rolling_one_step_ahead",
-                "holdout_fraction": 0.2,
+                "holdout_fraction": 0.25,
                 "minimum_months": MIN_MONTHS_FOR_COMPARISON,
                 "future_horizon_months": DEFAULT_FORECAST_HORIZON,
             },
