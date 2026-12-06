@@ -31,37 +31,77 @@ jobs:
       - name: Record ETL run start
         id: etl
         run: PYTHONPATH=. python scripts/log_pipeline.py start
-      - name: Download and upsert official MMIS reports
+      - name: Discover, download and upsert official NCVBDC MMIS reports
         run: PYTHONPATH=. python scripts/ingest_mmis.py --push-supabase --output ../../data/processed/india_malaria_monthly_ncvbdc.csv
-      - name: Run descriptive data-mining pipeline
-        run: PYTHONPATH=. python scripts/run_data_mining.py --csv ../data/processed/india_malaria_monthly_ncvbdc.csv --target-name disease_cases --push-supabase
-      - name: Compare forecasting models when data is sufficient
+      - name: Ingest verified HMIS M14 files when supplied
         shell: bash
         run: |
-          ELIGIBLE=$(python - <<'PY'
+          shopt -s nullglob
+          files=(../data/raw/hmis/*.csv)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No HMIS M14 CSV supplied. Admission ingestion is skipped; no other HMIS indicator is substituted."
+            exit 0
+          fi
+          args=()
+          for file in "${files[@]}"; do
+            args+=(--input "$file")
+            args+=(--source-name "HMIS M14 inpatient admissions — $(basename "$file")")
+            args+=(--source-url "https://hmis.mohfw.gov.in/#/")
+          done
+          PYTHONPATH=. python scripts/ingest_hmis_ipd.py "${args[@]}" --state "All India" --push-supabase --output ../../data/processed/hmis_ipd_monthly.csv
+      - name: Run descriptive mining on disease observations
+        run: PYTHONPATH=. python scripts/run_data_mining.py --csv ../data/processed/india_malaria_monthly_ncvbdc.csv --target-name disease_cases --push-supabase
+      - name: Run descriptive mining on verified admissions when available
+        shell: bash
+        run: |
+          if [ -f ../data/processed/hmis_ipd_monthly.csv ]; then
+            PYTHONPATH=. python scripts/run_data_mining.py --csv ../data/processed/hmis_ipd_monthly.csv --target-name hospital_admissions --push-supabase
+          else
+            echo "No verified HMIS M14 series available; admission mining is skipped."
+          fi
+      - name: Compare eligible forecasting targets
+        shell: bash
+        run: |
+          evaluate_target() {
+            local csv="$1"
+            local target="$2"
+            if [ ! -f "$csv" ]; then
+              echo "$target skipped: source file not present."
+              return
+            fi
+            ELIGIBLE=$(python - "$csv" <<'PY'
+          import sys
           import pandas as pd
-          frame = pd.read_csv('../data/processed/india_malaria_monthly_ncvbdc.csv')
+          frame = pd.read_csv(sys.argv[1])
           dates = pd.to_datetime(frame['date'], errors='coerce').dt.to_period('M').dt.to_timestamp()
-          contiguous = dates.notna().all() and not dates.duplicated().any() and len(pd.date_range(dates.min(), dates.max(), freq='MS')) == len(dates)
+          values = pd.to_numeric(frame['cases'], errors='coerce')
+          contiguous = dates.notna().all() and values.notna().all() and not dates.duplicated().any() and len(pd.date_range(dates.min(), dates.max(), freq='MS')) == len(dates)
           print('yes' if len(frame) >= 60 and contiguous else 'no')
           PY
-          )
-          if [ "$ELIGIBLE" = "yes" ]; then
-            PYTHONPATH=. python scripts/run_model_comparison.py --csv ../data/processed/india_malaria_monthly_ncvbdc.csv --target-name disease_cases --push-supabase
-          else
-            echo "Forecast comparison skipped: at least 60 continuous monthly observations (five seasonal cycles) are required."
-          fi
-      - name: Commit refreshed public dataset
+            )
+            if [ "$ELIGIBLE" = "yes" ]; then
+              PYTHONPATH=. python scripts/run_model_comparison.py --csv "$csv" --target-name "$target" --push-supabase
+            else
+              echo "$target forecast comparison skipped: at least 60 continuous monthly observations are required by the project evaluation protocol."
+            fi
+          }
+          evaluate_target ../data/processed/india_malaria_monthly_ncvbdc.csv disease_cases
+          evaluate_target ../data/processed/hmis_ipd_monthly.csv hospital_admissions
+      - name: Commit refreshed public analytical datasets
         working-directory: .
+        shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/processed/india_malaria_monthly_ncvbdc.csv
-          git diff --cached --quiet || git commit -m "data: refresh verified national malaria observations"
+          if [ -f data/processed/hmis_ipd_monthly.csv ]; then
+            git add data/processed/hmis_ipd_monthly.csv
+          fi
+          git diff --cached --quiet || git commit -m "data: refresh verified healthcare observations"
           git push
       - name: Record ETL run success
         if: success()
-        run: PYTHONPATH=. python scripts/log_pipeline.py finish --run-id "${{ steps.etl.outputs.run_id }}" --status succeeded --message "MMIS ingestion and descriptive mining completed."
+        run: PYTHONPATH=. python scripts/log_pipeline.py finish --run-id "${{ steps.etl.outputs.run_id }}" --status succeeded --message "Official MMIS discovery, eligible source ingestion and descriptive mining completed. HMIS M14 is processed only when a verified export is supplied."
       - name: Record ETL run failure
         if: failure() && steps.etl.outputs.run_id != ''
-        run: PYTHONPATH=. python scripts/log_pipeline.py finish --run-id "${{ steps.etl.outputs.run_id }}" --status failed --message "A GitHub Actions pipeline step failed. Inspect this workflow run for details."
+        run: PYTHONPATH=. python scripts/log_pipeline.py finish --run-id "${{ steps.etl.outputs.run_id }}" --status failed --message "A scheduled source-ingestion or analytics step failed. Inspect this workflow run for details."
