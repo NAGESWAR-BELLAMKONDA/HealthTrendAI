@@ -43,13 +43,13 @@ jobs:
           frame = pd.read_csv('../data/processed/india_malaria_monthly_tpc_2023_2025.csv')
           dates = pd.to_datetime(frame['date'], errors='coerce').dt.to_period('M').dt.to_timestamp()
           contiguous = dates.notna().all() and not dates.duplicated().any() and len(pd.date_range(dates.min(), dates.max(), freq='MS')) == len(dates)
-          print('yes' if len(frame) >= 36 and contiguous else 'no')
+          print('yes' if len(frame) >= 60 and contiguous else 'no')
           PY
           )
           if [ "$ELIGIBLE" = "yes" ]; then
             PYTHONPATH=. python scripts/run_model_comparison.py --csv ../data/processed/india_malaria_monthly_tpc_2023_2025.csv --target-name disease_cases --push-supabase
           else
-            echo "Forecast comparison skipped: at least 36 continuous monthly observations are required."
+            echo "Forecast comparison skipped: at least 60 continuous monthly observations (five seasonal cycles) are required."
           fi
       - name: Commit refreshed public dataset
         working-directory: .
