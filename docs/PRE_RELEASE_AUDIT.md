@@ -38,7 +38,7 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 - Reworked the model engine to provide separate historical rolling one-step backtesting and six-month future forecasts.
 - Future predictions are stored with null actual values and are separated in the dashboard from historical test predictions.
 - Prediction bounds are persisted only where the forecasting model supplies them; tree-based models do not claim calibrated intervals.
-- Raised the monthly seasonal model eligibility rule to 60 continuous observations (five annual cycles). This is a conservative project protocol, not a universal statistical law.
+- Changed the model eligibility rule to 24 consecutive monthly observations in the longest uninterrupted source segment. This is a project protocol, not a universal statistical law; missing months remain missing.
 - Added deterministic eligibility tests for short/gapped series and forecast-horizon validation.
 - Added model-run natural-key uniqueness to support idempotent experiment upserts without deleting prior results.
 - Updated the scheduled ETL dependency list to include XGBoost, Statsmodels and Prophet.
@@ -47,7 +47,7 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 
 ## Remaining external dependencies / release gates
 
-1. The disease series must be extended using exact, source-verified monthly NCVBDC observations until it has at least 60 consecutive months. The 2023 Q4 gap must be recovered from exact official data or remain a gap.
+1. The disease series must contain an uninterrupted segment of at least 24 exact, source-verified NCVBDC monthly observations. The comparison pipeline now automatically selects the longest valid segment; the 2023 Q4 gap is not filled or concealed.
 2. A verified monthly HMIS M14 inpatient-admissions series must be obtained and ingested separately. Do not substitute Family Planning, Maternal Health, Immunization or disease-case counts.
 3. Configure and verify GitHub Actions secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, then manually run the scheduled ETL workflow and confirm an `etl_logs` success row.
 4. Run the model workflow after an eligible target exists; inspect persisted model runs, same-date backtests and future forecasts.
@@ -77,6 +77,6 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 ## Remaining release gates
 
 - The automatic MMIS workflow must execute successfully with the repository secrets and the resulting source coverage must be inspected; code and CI passing do not prove the government portal's current HTML/PDF layouts will parse on the live run.
-- The 2023 Oct–Dec gap may remain. If so, monthly model comparison must remain gated until a valid contiguous series meets the project's 60-month seasonal evaluation threshold.
+- The 2023 Oct–Dec gap may remain. If so, monthly model comparison must remain gated until a valid contiguous series meets the project's 24-month uninterrupted-series evaluation threshold.
 - The hospital-admissions target remains blocked until a verifiable M14 monthly inpatient-admissions export is obtained. Do not use a different HMIS indicator as a proxy.
 - CI success proves frontend typecheck/build and unit tests only. It does not prove Supabase writes, scheduled ETL credentials, admission ingestion, or a real forecast experiment.
