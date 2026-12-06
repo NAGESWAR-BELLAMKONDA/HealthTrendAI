@@ -5,6 +5,7 @@ import math
 
 import numpy as np
 import pandas as pd
+from .ingestion import validate_monthly_observations
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
 from statsmodels.tsa.arima.model import ARIMA
@@ -54,9 +55,7 @@ def longest_contiguous_monthly_segment(
     frame: pd.DataFrame, date_col: str = "date", value_col: str = "cases"
 ) -> pd.DataFrame:
     """Return the longest exact month-to-month segment without fabricating gaps."""
-    clean = __import__("healthtrend.ingestion", fromlist=["validate_monthly_observations"]).validate_monthly_observations(
-        frame, date_col, value_col
-    )
+    clean = validate_monthly_observations(frame, date_col, value_col)
     if clean.empty:
         return clean
     month_numbers = (pd.to_datetime(clean[date_col]).dt.year * 12 + pd.to_datetime(clean[date_col]).dt.month).to_numpy()
@@ -110,7 +109,7 @@ def compare_six_models(
     if len(clean) < MIN_MONTHS_FOR_COMPARISON:
         raise ValueError(
             f"Need at least {MIN_MONTHS_FOR_COMPARISON} contiguous monthly observations "
-            f"(five seasonal cycles); received {len(clean)}."
+            f"(two annual cycles); received {len(clean)}."
         )
 
     dates = pd.to_datetime(clean[date_col]).reset_index(drop=True)
