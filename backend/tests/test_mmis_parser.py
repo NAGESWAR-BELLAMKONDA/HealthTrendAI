@@ -35,3 +35,15 @@ Positive Current Year 10 11 12 13
 
     result = extract_monthly_positive_from_mmis_text(text, 2024)
     assert result["cases"].tolist() == [100, 110, 120, 130]
+
+def test_extracts_values_when_pdf_wraps_table_label_across_lines():
+    text = """GRAPH 2: MONTH WISE TREND OF TPC IN COUNTRY
+Jan Feb Mar Apr
+TPC
+Current
+Year 100 110 120 130
+TPC 3 Year Average 90 95 100 105
+GRAPH 3: PF
+"""
+    result = extract_tpc_from_mmis_text(text, 2024, 4)
+    assert result["cases"].tolist() == [100, 110, 120, 130]
