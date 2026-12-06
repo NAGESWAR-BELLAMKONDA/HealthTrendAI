@@ -55,7 +55,7 @@ jobs:
             source_url="https://hmis.mohfw.gov.in/#/"
             sidecar="${file%.csv}.source-url.txt"
             if [ -f "$sidecar" ]; then
-              source_url="$(tr -d '\\r\\n' < "$sidecar")"
+              source_url="$(tr -d '\r\n' < "$sidecar")"
             else
               case "$(basename "$file")" in
                 *2019-20*) source_url="https://dataful.in/datasets/6222/" ;;
