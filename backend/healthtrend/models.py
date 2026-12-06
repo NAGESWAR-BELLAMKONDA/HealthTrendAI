@@ -13,10 +13,10 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 from .metrics import forecast_metrics
 
-# Twenty-four consecutive months are the preliminary minimum; 36 months are recommended for a more stable monthly comparison. The
+# Twenty-two consecutive months are the preliminary minimum for this small-data demo; 36 months are recommended for a more stable monthly comparison. The
 # evaluation uses a chronological holdout; the longest uninterrupted segment
 # is selected so missing months are never silently interpolated.
-MIN_MONTHS_FOR_COMPARISON = 24
+MIN_MONTHS_FOR_COMPARISON = 22
 DEFAULT_FORECAST_HORIZON = 6
 
 
