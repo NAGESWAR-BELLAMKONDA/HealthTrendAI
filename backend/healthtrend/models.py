@@ -189,6 +189,7 @@ def forecast_six_models(
     """
     if not 1 <= horizon <= 12:
         raise ValueError("Forecast horizon must be between 1 and 12 months.")
+    frame = longest_contiguous_monthly_segment(frame, date_col, value_col)
     clean = _validated_contiguous(frame, date_col, value_col)
     if len(clean) < MIN_MONTHS_FOR_COMPARISON:
         raise ValueError(
