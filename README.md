@@ -1,44 +1,53 @@
 # HealthTrend AI
 
-> **Live implementation link:** [Open HealthTrend AI deployed app](https://nageswar-bellamkonda.github.io/HealthTrendAI/)
-
+> **Live application:** https://nageswar-bellamkonda.github.io/HealthTrendAI/
 
 **Comparative Analysis of Machine Learning and Time-Series Models for Disease Trend Mining and Hospital Admission Forecasting**
 
-A Data Mining capstone application for public-health data warehousing, disease trend discovery, anomaly screening, clustering and model comparison.
+B.Tech capstone for **Data Warehousing and Data Mining (DWDM)**.
 
-## Product modules
-- Overview and realtime warehouse status
-- Disease Explorer with filters and source traceability
-- Star-schema Data Warehouse
-- Data Mining Studio: trend summaries, robust anomaly detection and K-means pattern clustering
-- ML Laboratory: Decision Tree, Random Forest and XGBoost
-- Forecasting and Model Comparison: ARIMA, SARIMA and Prophet
-- Data Sources and provenance registry
-- Demo role selector (Admin, Data Analyst, Researcher, Viewer) with no sign-in/sign-up gate
+## Research problem
 
-## Technology
-- Frontend: React, TypeScript, Vite, Recharts, Lucide
-- Database: Supabase PostgreSQL, Row Level Security, Realtime; public read-only research access
-- Analytics: Python, Pandas, NumPy, scikit-learn, Statsmodels, XGBoost, Prophet
-- Delivery: GitHub Actions and GitHub Pages
+Healthcare disease and hospital-service data are fragmented across sources and formats. This project builds a traceable analytical warehouse and uses data mining plus ML/time-series methods to identify disease patterns and forecast eligible demand series.
 
-## Verified dataset in the repository
-- 31 exact India-wide malaria-positive observations from NCVBDC MMIS: January–September 2023, January–December 2024 and January–October 2025.
-- The values are extracted from the exact monthly report rows and retain source-report provenance.
-- The September 2026 report is available, but its extracted graph descriptions provide approximate chart-read values rather than a machine-readable exact monthly series. Those estimates are not loaded.
-- Hospital admissions are a separate target. The free HMIS options reviewed either do not contain IPD or are annual/limited-period. The hospital-admissions fact table remains empty until a verified monthly M14 source is supplied.
-- See [data-source audit](docs/DATA_SOURCES.md).
+## Four application workspaces
+
+1. **Overview** — verified warehouse indicators, data freshness, disease trend and readiness.
+2. **Data Warehouse & ETL** — source provenance, cleaning, validation, missing-period audit and star-schema fact/dimension tables.
+3. **Disease Mining & ML** — trend analysis, MAD anomaly screening, K-means pattern grouping, STL seasonal decomposition, Decision Tree, Random Forest and XGBoost.
+4. **Forecasting & Comparison** — ARIMA, SARIMA and Prophet, shared chronological backtesting, MAE/RMSE/MAPE, and separate future forecast horizons.
+
+The four workspaces map to the three academic modules in the PPT: Module 1 (warehouse/ETL), Module 2 (disease mining/ML), and Module 3 (forecasting/comparison). No unrelated account/role demo pages are part of the final interface.
+
+## Current verified data state
+
+- **31** exact national monthly malaria-positive observations from NCVBDC MMIS: Jan–Sep 2023, Jan–Dec 2024 and Jan–Oct 2025.
+- **Oct–Dec 2023** are absent from the source extracts. They are not interpolated.
+- Hospital-admission fact rows: **0**. A verified monthly HMIS M14 inpatient-admissions series has not yet been ingested.
+- Persisted model runs and forecast points: **0** in the current Supabase snapshot.
+- The original PPT slide 11 metrics are explicitly illustrative/random, not experimental findings; they are not used.
+
+## Model eligibility and evaluation
+
+A six-model monthly comparison requires at least **60 continuous monthly observations** (five seasonal cycles) for this project’s conservative seasonal evaluation protocol. All eligible models use the same chronological holdout and rolling one-step-ahead information set. MAE, RMSE and MAPE are computed from the same test dates. The scheduled pipeline skips model evaluation if the data is not eligible.
+
+After eligible evaluation, the pipeline also fits models to the complete series and stores a **six-month future horizon** separately from historical backtest predictions. Future records have no actual value. ARIMA/SARIMA/Prophet intervals are stored where supplied; tree models do not claim calibrated intervals.
+
+## Data sources and limitations
+
+- Disease trend source: NCVBDC official MMIS reports. See [data-source audit](docs/DATA_SOURCES.md).
+- Hospital admission target: HMIS M14 monthly inpatient admissions. A valid long-span downloadable series is still required. Do not substitute unrelated maternal-health, family-planning or immunization indicators.
+- This is a monthly public-data research pipeline, not a live patient feed or clinical decision-support system.
 
 ## Local development
+
 ```bash
 npm install
 npm run dev
 ```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` if using a different Supabase project. The public publishable key is safe for the browser when RLS is correctly configured. Never put a service-role key in frontend code.
-
 ## Backend tests and analytics
+
 ```bash
 cd backend
 python -m pip install -r requirements-ci.txt
@@ -46,10 +55,8 @@ PYTHONPATH=. pytest -q
 PYTHONPATH=. python scripts/run_data_mining.py --csv ../data/processed/india_malaria_monthly_tpc_2023_2025.csv
 ```
 
-For Supabase ingestion/mining, install `requirements-pipeline.txt` and set server-side `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` only in a trusted environment. The monthly GitHub Actions workflow is `.github/workflows/monthly-data-pipeline.yml`; add both values under **Settings → Secrets and variables → Actions** before manually running it.
-
-## Research evaluation
-The six-model comparison uses the same chronological holdout and rolling one-step-ahead evaluation. It requires at least 36 contiguous monthly observations. The current malaria series has 31 observations with a three-month gap in 2023, so model scoring is intentionally blocked. No illustrative PPT scores are reused as results.
+For trusted server-side ingestion and model execution, install `requirements.txt` and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` only in the execution environment. Configure them as GitHub Actions repository secrets before manually running the monthly pipeline. Never expose the service-role key to the browser.
 
 ## Deployment
-See [GitHub Pages deployment setup](docs/DEPLOYMENT.md). Demo role switching is a UI-only view selector, not production authentication or security enforcement. Aggregate public-health research only; this is not a diagnosis or clinical decision-support system.
+
+GitHub Pages deploys through `.github/workflows/deploy-pages.yml`. CI runs frontend typecheck/build and Python tests. The scheduled ETL workflow runs on a monthly cadence after source publication; it is not second-by-second real-time.
