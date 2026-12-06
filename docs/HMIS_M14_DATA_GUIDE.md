@@ -40,7 +40,7 @@ Keep one national total per month for the national forecast. Do not combine dist
 ## Add the source file to the pipeline
 
 1. Save the authorized CSV export under `data/raw/hmis/` (create the folder if needed).
-2. Keep one or more fiscal-year CSVs there; use the same geography and indicator across files.
+2. Keep one or more fiscal-year CSVs there; use the same geography and indicator across files. Name archived files with their fiscal year (for example, `hmis_2019-20.csv`) so the workflow can attach the matching Dataful dataset URL. For any other export, add a same-basename `.source-url.txt` file containing its exact source page URL.
 3. In GitHub Actions, run **HealthTrend AI — Scheduled Data Pipeline** manually, or push the files to `main`.
 4. The workflow validates the exact indicator, stores the source and facts in Supabase, runs descriptive mining, and runs the six-model comparison plus six-month forecast if the longest uninterrupted monthly segment has at least 22 observations.
 5. The dashboard's **Forecasting & Comparison → Hospital admissions** target then displays its own saved metrics, holdout chart and future projections.
