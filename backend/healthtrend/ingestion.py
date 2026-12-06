@@ -32,15 +32,26 @@ def extract_monthly_positive_from_mmis_text(text: str, year: int, report_month: 
     if report_month is not None and not 1 <= report_month <= 12:
         raise ValueError("report_month must be 1..12")
     upper = text.upper()
-    if row_label is None:
-        row_label = "Positive Current Year" if re.search(r"Positive Current Year", text, re.IGNORECASE) else "TPC Current Year"
     start = upper.find("GRAPH 2")
     end = upper.find("GRAPH 3", start + 1)
     if start < 0:
         raise ValueError("Could not locate GRAPH 2 (monthly positive cases) in MMIS report")
     section = text[start:end] if end >= 0 else text[start:]
+
+    # Detect the current-year label inside GRAPH 2 only. Other pages in the
+    # same PDF contain category tables with different labels; searching the
+    # entire PDF can select a label that does not belong to the national row.
+    if row_label is None:
+        row_label = (
+            "Positive Current Year"
+            if re.search(r"Positive\\s+Current\\s+Year", section, re.IGNORECASE)
+            else "TPC Current Year"
+        )
     row_match = re.search(
-        re.escape(row_label) + r"(.*?)(?:Positive (?:Last Year|Avg Last 3 Years)|TPC 3 Year Average|There is an increase|$)",
+        re.escape(row_label)
+        + r"(.*?)(?:Positive\\s+(?:Last Year|Avg Last 3 Years)|"
+          r"TPC\\s+(?:Last Year|Avg Last 3 Years|3 Year Average)|"
+          r"There is an increase|$)",
         section,
         flags=re.IGNORECASE | re.DOTALL,
     )
