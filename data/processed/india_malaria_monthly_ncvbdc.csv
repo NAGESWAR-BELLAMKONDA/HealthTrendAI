@@ -1,20 +1,33 @@
-date,cases,country,disease,indicator,source_report_period,source_pdf_url,source_kind
-2023-01-01,7584,India,Malaria,TPC,MMIS Report Country October 2023,https://ncvbdc.mohfw.gov.in/Doc/MMIS/October-2023/MMISReport-Country-October-2023.pdf,country
-2023-02-01,6269,India,Malaria,TPC,MMIS Report Country October 2023,https://ncvbdc.mohfw.gov.in/Doc/MMIS/October-2023/MMISReport-Country-October-2023.pdf,country
-2023-03-01,6532,India,Malaria,TPC,MMIS Report Country October 2023,https://ncvbdc.mohfw.gov.in/Doc/MMIS/October-2023/MMISReport-Country-October-2023.pdf,country
-2023-04-01,9714,India,Malaria,TPC,MMIS Report Country October 2023,https://ncvbdc.mohfw.gov.in/Doc/MMIS/October-2023/MMISReport-Country-October-2023.pdf,country
-2023-05-01,13483,India,Malaria,TPC,MMIS Report Country October 2023,https://ncvbdc.mohfw.gov.in/Doc/MMIS/October-2023/MMISReport-Country-October-2023.pdf,country
-2023-06-01,17272,India,Malaria,TPC,MMIS Report Country October 2023,https://ncvbdc.mohfw.gov.in/Doc/MMIS/October-2023/MMISReport-Country-October-2023.pdf,country
-2023-07-01,27677,India,Malaria,TPC,MMIS Report Country October 2023,https://ncvbdc.mohfw.gov.in/Doc/MMIS/October-2023/MMISReport-Country-October-2023.pdf,country
-2023-08-01,30001,India,Malaria,TPC,MMIS Report Country October 2023,https://ncvbdc.mohfw.gov.in/Doc/MMIS/October-2023/MMISReport-Country-October-2023.pdf,country
-2023-09-01,25343,India,Malaria,TPC,MMIS Report Country October 2023,https://ncvbdc.mohfw.gov.in/Doc/MMIS/October-2023/MMISReport-Country-October-2023.pdf,country
-2025-01-01,387,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
-2025-02-01,331,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
-2025-03-01,406,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
-2025-04-01,644,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
-2025-05-01,1494,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
-2025-06-01,3179,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
-2025-07-01,4241,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
-2025-08-01,4620,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
-2025-09-01,5765,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
-2025-10-01,5087,India,Malaria,Positive,MMIS Report Country Oct 2025,https://ncvbdc.mohfw.gov.in/Doc/MMIS/2025/MMIS-Report-India-Oct-2025.pdf,country
+date,cases
+2023-01-01,7584.0
+2023-02-01,6269.0
+2023-03-01,6532.0
+2023-04-01,9714.0
+2023-05-01,13483.0
+2023-06-01,17272.0
+2023-07-01,27677.0
+2023-08-01,30001.0
+2023-09-01,25343.0
+2024-01-01,9722.0
+2024-02-01,7725.0
+2024-03-01,9168.0
+2024-04-01,12059.0
+2024-05-01,15695.0
+2024-06-01,23175.0
+2024-07-01,39102.0
+2024-08-01,35643.0
+2024-09-01,33442.0
+2024-10-01,25486.0
+2024-11-01,28015.0
+2024-12-01,18151.0
+2025-01-01,387.0
+2025-02-01,331.0
+2025-03-01,406.0
+2025-04-01,644.0
+2025-05-01,1494.0
+2025-06-01,3179.0
+2025-07-01,4241.0
+2025-08-01,4620.0
+2025-09-01,5765.0
+2025-10-01,5087.0
+2026-01-01,3.0
