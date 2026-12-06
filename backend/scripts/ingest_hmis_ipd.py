@@ -93,7 +93,7 @@ def main() -> None:
     parser.add_argument("--district", default=None)
     parser.add_argument(
         "--indicator-pattern",
-        default=r"Total number of patients admitted \\(Inpatients\\) during the month|14\\.10\\.1\\s*Admissions",
+        default=r"Total number of patients admitted \(Inpatients\) during the month|14\.10\.1\s*Admissions",
         help="Regex matching only the official total inpatient-admissions indicator label/code.",
     )
     parser.add_argument("--source-name", action="append", required=True, help="Source title; repeat in the same order as --input.")
