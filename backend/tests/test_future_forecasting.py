@@ -8,7 +8,7 @@ from healthtrend.models import (
 )
 
 
-def test_comparison_requires_twenty_four_contiguous_months():
+def test_comparison_requires_twenty_two_contiguous_months():
     frame = pd.DataFrame({
         "date": pd.date_range("2020-01-01", periods=18, freq="MS"),
         "cases": range(18),
