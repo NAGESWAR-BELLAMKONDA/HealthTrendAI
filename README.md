@@ -23,8 +23,10 @@ The four workspaces map to the three academic modules in the PPT: Module 1 (ware
 
 - The scheduled pipeline discovers the latest country reports and historical CAT 1/2/3 archives from the official NCVBDC MMIS index. For archive years, it sums category totals only when all three exact reports parse and cover identical months.
 - Source coverage and gaps are computed from the downloaded reports on each run; missing months are never interpolated or replaced with chart estimates.
-- Hospital-admission fact rows: **0**. A verified monthly HMIS M14 inpatient-admissions series has not yet been ingested.
-- Persisted model runs and forecast points: **0** in the current Supabase snapshot.
+- Hospital-admission fact rows: **0**. A verified monthly HMIS M14 inpatient-admissions series has not yet been ingested; admission forecasting needs at least 22 consecutive monthly M14 observations (36 recommended).
+- Current disease benchmark: **6 completed models**, **24 backtest points** (four test months per model), and **36 six-month projection points** persisted in Supabase.
+- The eligible continuous disease segment ends in **October 2025**. The stored projection spans November 2025–April 2026, so it is data-relative rather than a current December 2026 outlook.
+- The 22-month minimum is a preliminary small-data demonstration threshold. Use the 36-month recommendation for a more stable comparison; the current four-month holdout is too small for strong general claims.
 - The original PPT slide 11 metrics are explicitly illustrative/random, not experimental findings; they are not used.
 
 ## Model eligibility and evaluation
