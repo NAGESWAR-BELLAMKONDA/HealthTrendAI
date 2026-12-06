@@ -82,14 +82,66 @@ def extract_tpc_from_mmis_text(text: str, year: int, report_month: int) -> pd.Da
 
 
 def extract_monthly_positive_from_mmis_pdf(pdf_path: str | Path, year: int, report_month: int | None = None, row_label: str | None = None) -> pd.DataFrame:
+    """Extract exact monthly values from the MMIS Graph 2 table when available.
+
+    Table-first extraction avoids PDF text-order problems and prevents values
+    from later category pages/graphs being accidentally appended to the row.
+    """
     try:
         import pdfplumber
     except ImportError as exc:
         raise RuntimeError("Install pdfplumber to parse NCVBDC MMIS PDFs") from exc
-    with pdfplumber.open(str(pdf_path)) as pdf:
-        text = "\n".join(page.extract_text() or "" for page in pdf.pages)
-    return extract_monthly_positive_from_mmis_text(text, year, report_month, row_label)
 
+    with pdfplumber.open(str(pdf_path)) as pdf:
+        pages = [(page.extract_text() or "", page.extract_tables() or []) for page in pdf.pages]
+
+    all_text = "\n".join(text for text, _ in pages)
+    selected_label = row_label or (
+        "Positive Current Year"
+        if re.search(r"Positive\s+Current\s+Year", all_text, re.IGNORECASE)
+        else "TPC Current Year"
+    )
+    label_normalized = re.sub(r"\s+", " ", selected_label).strip().casefold()
+
+    for page_text, tables in pages:
+        if "GRAPH 2" not in page_text.upper():
+            continue
+        for table in tables:
+            for row in table or []:
+                if not row:
+                    continue
+                first = re.sub(r"\s+", " ", str(row[0] or "")).strip().casefold()
+                if first != label_normalized:
+                    continue
+                values = []
+                for cell in row[1:]:
+                    token = str(cell or "").strip().replace(",", "")
+                    if re.fullmatch(r"\d+(?:\.0+)?", token):
+                        values.append(int(float(token)))
+                    elif token:
+                        raise ValueError(f"Unexpected non-numeric cell in {selected_label}: {cell!r}")
+                if not values or len(values) > 12:
+                    raise ValueError(f"Invalid monthly value count for {selected_label}: {len(values)}")
+                if report_month is not None and len(values) < report_month:
+                    raise ValueError(
+                        f"Report contains {len(values)} values for {selected_label}, expected at least {report_month}"
+                    )
+                month_count = report_month or len(values)
+                rows = [
+                    {
+                        "date": pd.Timestamp(year=year, month=month, day=1),
+                        "cases": values[month - 1],
+                        "country": "India",
+                        "disease": "Malaria",
+                        "indicator": "TPC" if selected_label.upper().startswith("TPC") else "Positive",
+                    }
+                    for month in range(1, month_count + 1)
+                ]
+                return validate_monthly_observations(pd.DataFrame(rows))
+
+    # Some older PDFs do not expose extractable tables. Retain the strict text
+    # parser as a fallback; it still rejects ambiguous/empty rows.
+    return extract_monthly_positive_from_mmis_text(all_text, year, report_month, row_label)
 
 def extract_tpc_from_mmis_pdf(pdf_path: str | Path, year: int, report_month: int) -> pd.DataFrame:
     return extract_monthly_positive_from_mmis_pdf(pdf_path, year, report_month, "TPC Current Year")
