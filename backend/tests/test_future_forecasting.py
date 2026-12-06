@@ -8,12 +8,12 @@ from healthtrend.models import (
 )
 
 
-def test_comparison_requires_two_contiguous_years():
+def test_comparison_requires_sixty_contiguous_months():
     frame = pd.DataFrame({
         "date": pd.date_range("2020-01-01", periods=18, freq="MS"),
         "cases": range(18),
     })
-    with pytest.raises(ValueError, match="at least 24"):
+    with pytest.raises(ValueError, match="at least 60"):
         compare_six_models(frame)
 
 
