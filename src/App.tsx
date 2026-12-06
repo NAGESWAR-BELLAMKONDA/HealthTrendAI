@@ -26,8 +26,7 @@ const dateFmt=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString('en-IN',{mo
 export default function App(){
  const [page,setPage]=useState<Page>('Overview'),[loading,setLoading]=useState(false),[error,setError]=useState(''),[lastSync,setLastSync]=useState('');
  const [cases,setCases]=useState<Row[]>([]),[dates,setDates]=useState<Row[]>([]),[sources,setSources]=useState<Row[]>([]),[runs,setRuns]=useState<Row[]>([]),[forecasts,setForecasts]=useState<Row[]>([]),[mining,setMining]=useState<Row[]>([]),[admissions,setAdmissions]=useState<Row[]>([]);
- const [query,setQuery]=useState(''),[diseaseFilter,setDiseaseFilter]=useState('All diseases');
- const [realtime,setRealtime]=useState('connecting');
+  const [realtime,setRealtime]=useState('connecting');
 
  const refresh=useCallback(async()=>{
    setLoading(true);setError('');
@@ -65,8 +64,6 @@ export default function App(){
   cases.forEach(r=>{const d=r.dim_date?.full_date;if(d){const k=d.slice(0,7);grouped.set(k,(grouped.get(k)??0)+Number(r.case_count));}});
   return [...grouped].sort(([a],[b])=>a.localeCompare(b)).map(([month,value])=>({month:dateFmt(month+'-01'),cases:value}));
  },[cases]);
- const diseaseNames=useMemo(()=>['All diseases',...new Set(cases.map(r=>r.dim_disease?.disease_name).filter(Boolean))], [cases]);
- const filteredCases=useMemo(()=>cases.filter(r=>(diseaseFilter==='All diseases'||r.dim_disease?.disease_name===diseaseFilter)&&(!query||JSON.stringify(r).toLowerCase().includes(query.toLowerCase()))),[cases,diseaseFilter,query]);
  const dataQuality=useMemo(()=>{
   const keys=cases.map(r=>[r.date_key,r.disease_id,r.location_id,r.source_id].join('|'));
   const duplicates=keys.length-new Set(keys).size;
