@@ -91,6 +91,11 @@ def main() -> None:
     parser.add_argument("--input", action="append", required=True, help="Downloaded HMIS CSV; repeat once per fiscal year.")
     parser.add_argument("--state", default="All India")
     parser.add_argument("--district", default=None)
+    parser.add_argument(
+        "--indicator-pattern",
+        default=r"Total number of patients admitted \\(Inpatients\\) during the month|14\\.10\\.1\\s*Admissions",
+        help="Regex matching only the official total inpatient-admissions indicator label/code.",
+    )
     parser.add_argument("--source-name", action="append", required=True, help="Source title; repeat in the same order as --input.")
     parser.add_argument("--source-url", action="append", required=True, help="Source dataset URL; repeat in the same order as --input.")
     parser.add_argument("--output", default="../../data/processed/hmis_ipd_monthly.csv")
@@ -102,7 +107,7 @@ def main() -> None:
 
     frames = []
     for input_path, source_url in zip(args.input, args.source_url):
-        part = load_hmis_ipd_monthly_csv(input_path, state=args.state, district=args.district)
+        part = load_hmis_ipd_monthly_csv(input_path, state=args.state, district=args.district, indicator_pattern=args.indicator_pattern)
         part["source_url"] = source_url
         frames.append(part)
     frame = validate_monthly_observations(pd.concat(frames, ignore_index=True), date_col="date", value_col="cases")
