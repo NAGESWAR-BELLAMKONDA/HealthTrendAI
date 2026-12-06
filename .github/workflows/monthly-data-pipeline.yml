@@ -1,5 +1,11 @@
 name: HealthTrend AI — Scheduled Data Pipeline
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/monthly-data-pipeline.yml'
+      - 'data/raw/hmis/**'
   schedule:
     - cron: '17 3 10 * *'
   workflow_dispatch:
