@@ -82,11 +82,7 @@ def extract_tpc_from_mmis_text(text: str, year: int, report_month: int) -> pd.Da
 
 
 def extract_monthly_positive_from_mmis_pdf(pdf_path: str | Path, year: int, report_month: int | None = None, row_label: str | None = None) -> pd.DataFrame:
-    """Extract exact monthly values from the MMIS Graph 2 table when available.
-
-    Table-first extraction avoids PDF text-order problems and prevents values
-    from later category pages/graphs being accidentally appended to the row.
-    """
+    """Extract exact monthly values from the MMIS Graph 2 table when available."""
     try:
         import pdfplumber
     except ImportError as exc:
@@ -96,12 +92,7 @@ def extract_monthly_positive_from_mmis_pdf(pdf_path: str | Path, year: int, repo
         pages = [(page.extract_text() or "", page.extract_tables() or []) for page in pdf.pages]
 
     all_text = "\n".join(text for text, _ in pages)
-    selected_label = row_label or (
-        "Positive Current Year"
-        if re.search(r"Positive\s+Current\s+Year", all_text, re.IGNORECASE)
-        else "TPC Current Year"
-    )
-    label_normalized = re.sub(r"\s+", " ", selected_label).strip().casefold()
+    labels = [row_label] if row_label else ["Positive Current Year", "TPC Current Year"]
 
     for page_text, tables in pages:
         if "GRAPH 2" not in page_text.upper():
@@ -111,7 +102,11 @@ def extract_monthly_positive_from_mmis_pdf(pdf_path: str | Path, year: int, repo
                 if not row:
                     continue
                 first = re.sub(r"\s+", " ", str(row[0] or "")).strip().casefold()
-                if first != label_normalized:
+                matched_label = next(
+                    (label for label in labels if first == re.sub(r"\s+", " ", label).strip().casefold()),
+                    None,
+                )
+                if not matched_label:
                     continue
                 values = []
                 for cell in row[1:]:
@@ -119,12 +114,12 @@ def extract_monthly_positive_from_mmis_pdf(pdf_path: str | Path, year: int, repo
                     if re.fullmatch(r"\d+(?:\.0+)?", token):
                         values.append(int(float(token)))
                     elif token:
-                        raise ValueError(f"Unexpected non-numeric cell in {selected_label}: {cell!r}")
+                        raise ValueError(f"Unexpected non-numeric cell in {matched_label}: {cell!r}")
                 if not values or len(values) > 12:
-                    raise ValueError(f"Invalid monthly value count for {selected_label}: {len(values)}")
+                    raise ValueError(f"Invalid monthly value count for {matched_label}: {len(values)}")
                 if report_month is not None and len(values) < report_month:
                     raise ValueError(
-                        f"Report contains {len(values)} values for {selected_label}, expected at least {report_month}"
+                        f"Report contains {len(values)} values for {matched_label}, expected at least {report_month}"
                     )
                 month_count = report_month or len(values)
                 rows = [
@@ -133,15 +128,26 @@ def extract_monthly_positive_from_mmis_pdf(pdf_path: str | Path, year: int, repo
                         "cases": values[month - 1],
                         "country": "India",
                         "disease": "Malaria",
-                        "indicator": "TPC" if selected_label.upper().startswith("TPC") else "Positive",
+                        "indicator": "TPC" if matched_label.upper().startswith("TPC") else "Positive",
                     }
                     for month in range(1, month_count + 1)
                 ]
                 return validate_monthly_observations(pd.DataFrame(rows))
 
     # Some older PDFs do not expose extractable tables. Retain the strict text
-    # parser as a fallback; it still rejects ambiguous/empty rows.
-    return extract_monthly_positive_from_mmis_text(all_text, year, report_month, row_label)
+    # parser as a fallback; select its row label only within Graph 2.
+    fallback_label = row_label
+    if fallback_label is None:
+        graph_start = all_text.upper().find("GRAPH 2")
+        graph_end = all_text.upper().find("GRAPH 3", graph_start + 1)
+        graph_section = all_text[graph_start:graph_end] if graph_start >= 0 and graph_end >= 0 else all_text
+        fallback_label = (
+            "Positive Current Year"
+            if re.search(r"Positive\s+Current\s+Year", graph_section, re.IGNORECASE)
+            else "TPC Current Year"
+        )
+    return extract_monthly_positive_from_mmis_text(all_text, year, report_month, fallback_label)
+
 
 def extract_tpc_from_mmis_pdf(pdf_path: str | Path, year: int, report_month: int) -> pd.DataFrame:
     return extract_monthly_positive_from_mmis_pdf(pdf_path, year, report_month, "TPC Current Year")
