@@ -70,4 +70,4 @@ def test_load_hmis_m14_short_item_code_alias(tmp_path):
     frame.to_csv(path, index=False)
     out = load_hmis_ipd_monthly_csv(path)
     assert out["date"].dt.strftime("%Y-%m").tolist() == ["2024-01", "2024-02"]
-    assert out["cases"].tolist() == [120000, 121000)
+    assert out["cases"].tolist() == [120000, 121000]
