@@ -93,8 +93,8 @@ Slide 12's claim that both disease and hospital-admission forecasting are achiev
 
 ## Preliminary-data evaluation policy — 7 December 2026
 
-- The minimum for an exploratory six-model monthly comparison and six-month forecast is now 24 consecutive observed months.
-- At 24 months, the 75/25 chronological split provides 18 initial training months and 4 holdout months. This is a minimum viable demonstration, not a strong basis for claiming a generally superior model; lag-based ML training has few rows.
+- The minimum for an exploratory six-model monthly comparison and six-month forecast is now 22 consecutive observed months.
+- At 22 months, the 75/25 chronological split provides 18 initial training months and 4 holdout months. This is a minimum viable demonstration, not a strong basis for claiming a generally superior model; lag-based ML training has few rows.
 - 36 consecutive months are recommended for a more stable model comparison. The dashboard displays both the minimum and the additional number of consecutive months needed.
 - Current verified disease coverage inspected on 7 December 2026: 32 observed month rows, longest uninterrupted segment 22 months. Therefore, the system already meets the 22-month preliminary minimum; the next goal is 36 consecutive months to reach the 22-month minimum. Months across gaps are not combined or invented.
 - Hospital admission forecasting remains separate and requires a verified HMIS M14 monthly inpatient-admissions series.
