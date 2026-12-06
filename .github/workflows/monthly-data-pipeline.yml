@@ -52,7 +52,18 @@ jobs:
           for file in "${files[@]}"; do
             args+=(--input "$file")
             args+=(--source-name "HMIS M14 inpatient admissions — $(basename "$file")")
-            args+=(--source-url "https://hmis.mohfw.gov.in/#/")
+            source_url="https://hmis.mohfw.gov.in/#/"
+            sidecar="${file%.csv}.source-url.txt"
+            if [ -f "$sidecar" ]; then
+              source_url="$(tr -d '\\r\\n' < "$sidecar")"
+            else
+              case "$(basename "$file")" in
+                *2019-20*) source_url="https://dataful.in/datasets/6222/" ;;
+                *2020-21*) source_url="https://dataful.in/datasets/6221/" ;;
+                *2021-22*) source_url="https://dataful.in/datasets/6220/" ;;
+              esac
+            fi
+            args+=(--source-url "$source_url")
           done
           PYTHONPATH=. python scripts/ingest_hmis_ipd.py "${args[@]}" --state "All India" --push-supabase --output ../../data/processed/hmis_ipd_monthly.csv
       - name: Run descriptive mining on disease observations
