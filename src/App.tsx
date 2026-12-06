@@ -74,7 +74,7 @@ export default function App(){
   const duplicates=keys.length-new Set(keys).size;
   const missing=cases.filter(r=>!r.date_key||!r.disease_id||!r.location_id||!r.source_id||r.case_count==null||!r.measure_unit).length;
   const invalid=cases.filter(r=>!Number.isFinite(Number(r.case_count))||Number(r.case_count)<0).length;
-  const monthKeys=[...new Set(cases.map(r=>r.dim_date?.full_date?.slice(0,7)).filter(Boolean))].sort();
+  const monthKeys=[...new Set(cases.map(r=>r.dim_date?.full_date?.slice(0,7)).filter((value): value is string => Boolean(value)))].sort();
   const gaps:string[]=[];
   for(let i=1;i<monthKeys.length;i++){
    const [py,pm]=monthKeys[i-1].split('-').map(Number),[cy,cm]=monthKeys[i].split('-').map(Number);
