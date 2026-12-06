@@ -108,7 +108,7 @@ def compare_six_models(
     if len(clean) < MIN_MONTHS_FOR_COMPARISON:
         raise ValueError(
             f"Need at least {MIN_MONTHS_FOR_COMPARISON} contiguous monthly observations "
-            f"(two annual cycles); received {len(clean)}."
+            f"(five annual cycles); received {len(clean)}."
         )
 
     dates = pd.to_datetime(clean[date_col]).reset_index(drop=True)
