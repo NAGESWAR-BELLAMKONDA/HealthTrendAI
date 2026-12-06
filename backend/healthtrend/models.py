@@ -104,7 +104,6 @@ def compare_six_models(
     six-month forecast. The same test dates are used for every eligible model.
     """
     frame = longest_contiguous_monthly_segment(frame, date_col, value_col)
-    frame = longest_contiguous_monthly_segment(frame, date_col, value_col)
     clean = _validated_contiguous(frame, date_col, value_col)
     if len(clean) < MIN_MONTHS_FOR_COMPARISON:
         raise ValueError(
