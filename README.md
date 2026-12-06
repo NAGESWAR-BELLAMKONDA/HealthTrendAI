@@ -59,4 +59,4 @@ For trusted server-side ingestion and model execution, install `requirements.txt
 
 ## Deployment
 
-GitHub Pages deploys through `.github/workflows/deploy-pages.yml`. CI runs frontend typecheck/build and Python tests. The scheduled ETL workflow discovers and refreshes official NCVBDC MMIS reports monthly after publication, logs each execution in Supabase and exposes the run history in the dashboard; it is not second-by-second real-time.
+GitHub Pages deploys through `.github/workflows/deploy-pages.yml`. CI runs frontend typecheck/build and Python tests. The scheduled ETL workflow discovers and refreshes official NCVBDC MMIS reports monthly after publication. It also runs automatically when backend analytics code, its workflow definition, or supplied HMIS raw inputs change on `main`; manual `workflow_dispatch` remains available. Each execution logs its status in Supabase and exposes run history in the dashboard; this is not second-by-second real-time.
